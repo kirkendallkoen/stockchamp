@@ -6,16 +6,16 @@ import PortfolioSummary from '@/components/dashboard/PortfolioSummary';
 import PopularStocks from '@/components/dashboard/PopularStocks';
 import RecentTransactions from '@/components/dashboard/RecentTransactions';
 import { Sparkles } from 'lucide-react';
+import { getAllStocks, getAllPrices } from '@/data/stocks';
 
-// Mock popular stocks data (will be replaced with real API)
-const mockStocks = [
-  { ticker: 'AAPL', name: 'Apple Inc.', price: 178.50, change: 2.30, changePercent: 1.30 },
-  { ticker: 'MSFT', name: 'Microsoft Corporation', price: 378.91, change: -1.25, changePercent: -0.33 },
-  { ticker: 'GOOGL', name: 'Alphabet Inc.', price: 141.80, change: 3.45, changePercent: 2.49 },
-  { ticker: 'AMZN', name: 'Amazon.com Inc.', price: 178.25, change: 1.80, changePercent: 1.02 },
-  { ticker: 'TSLA', name: 'Tesla Inc.', price: 248.50, change: -5.20, changePercent: -2.05 },
-  { ticker: 'NVDA', name: 'NVIDIA Corporation', price: 875.30, change: 15.60, changePercent: 1.81 },
-];
+// Get popular stocks for the dashboard
+const popularStocks = getAllStocks().slice(0, 8).map(s => ({
+  ticker: s.ticker,
+  name: s.name,
+  price: s.price,
+  change: s.change,
+  changePercent: s.changePercent,
+}));
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
@@ -23,15 +23,11 @@ const Dashboard = () => {
   const [stocksLoading, setStocksLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate loading stock prices
+    // Load stock prices from centralized data
     const timer = setTimeout(() => {
-      const prices: Record<string, number> = {};
-      mockStocks.forEach(stock => {
-        prices[stock.ticker] = stock.price;
-      });
-      setStockPrices(prices);
+      setStockPrices(getAllPrices());
       setStocksLoading(false);
-    }, 500);
+    }, 300);
 
     return () => clearTimeout(timer);
   }, []);
@@ -67,7 +63,7 @@ const Dashboard = () => {
 
         {/* Two Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <PopularStocks stocks={mockStocks} loading={stocksLoading} />
+          <PopularStocks stocks={popularStocks} loading={stocksLoading} />
           <RecentTransactions />
         </div>
       </div>

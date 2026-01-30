@@ -7,6 +7,16 @@ import { useHoldings } from '@/hooks/useHoldings';
 import { useProfile } from '@/hooks/useProfile';
 import { Trophy, Lock, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAllPrices } from '@/data/stocks';
+
+const currentPrices = getAllPrices();
+
+interface AchievementStats {
+  totalTrades: number;
+  holdingsCount: number;
+  maxTradeAmount: number;
+  totalValue: number;
+}
 
 const achievementDefinitions = [
   {
@@ -74,29 +84,6 @@ const achievementDefinitions = [
     check: (stats: AchievementStats) => stats.totalValue >= 2000,
   },
 ];
-
-interface AchievementStats {
-  totalTrades: number;
-  holdingsCount: number;
-  maxTradeAmount: number;
-  totalValue: number;
-}
-
-// Mock current prices
-const currentPrices: Record<string, number> = {
-  'AAPL': 178.50,
-  'MSFT': 378.91,
-  'GOOGL': 141.80,
-  'AMZN': 178.25,
-  'TSLA': 248.50,
-  'NVDA': 875.30,
-  'META': 505.75,
-  'BRK.B': 408.50,
-  'JPM': 195.20,
-  'V': 275.40,
-  'WMT': 162.30,
-  'DIS': 112.50,
-};
 
 const Achievements = () => {
   const { user, loading: authLoading } = useAuth();

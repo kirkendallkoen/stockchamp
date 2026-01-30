@@ -6,22 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Briefcase, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAllPrices } from '@/data/stocks';
 
-// Mock current prices (will be replaced with real API)
-const currentPrices: Record<string, number> = {
-  'AAPL': 178.50,
-  'MSFT': 378.91,
-  'GOOGL': 141.80,
-  'AMZN': 178.25,
-  'TSLA': 248.50,
-  'NVDA': 875.30,
-  'META': 505.75,
-  'BRK.B': 408.50,
-  'JPM': 195.20,
-  'V': 275.40,
-  'WMT': 162.30,
-  'DIS': 112.50,
-};
+const currentPrices = getAllPrices();
 
 const Portfolio = () => {
   const { user, loading: authLoading } = useAuth();

@@ -7,22 +7,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Search, TrendingUp, TrendingDown, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAllStocks } from '@/data/stocks';
 
-// Mock stocks data (will be replaced with real API)
-const allStocks = [
-  { ticker: 'AAPL', name: 'Apple Inc.', price: 178.50, change: 2.30, changePercent: 1.30, sector: 'Technology' },
-  { ticker: 'MSFT', name: 'Microsoft Corporation', price: 378.91, change: -1.25, changePercent: -0.33, sector: 'Technology' },
-  { ticker: 'GOOGL', name: 'Alphabet Inc.', price: 141.80, change: 3.45, changePercent: 2.49, sector: 'Technology' },
-  { ticker: 'AMZN', name: 'Amazon.com Inc.', price: 178.25, change: 1.80, changePercent: 1.02, sector: 'Consumer' },
-  { ticker: 'TSLA', name: 'Tesla Inc.', price: 248.50, change: -5.20, changePercent: -2.05, sector: 'Automotive' },
-  { ticker: 'NVDA', name: 'NVIDIA Corporation', price: 875.30, change: 15.60, changePercent: 1.81, sector: 'Technology' },
-  { ticker: 'META', name: 'Meta Platforms Inc.', price: 505.75, change: 8.90, changePercent: 1.79, sector: 'Technology' },
-  { ticker: 'BRK.B', name: 'Berkshire Hathaway', price: 408.50, change: 2.10, changePercent: 0.52, sector: 'Financial' },
-  { ticker: 'JPM', name: 'JPMorgan Chase & Co.', price: 195.20, change: -0.85, changePercent: -0.43, sector: 'Financial' },
-  { ticker: 'V', name: 'Visa Inc.', price: 275.40, change: 1.25, changePercent: 0.46, sector: 'Financial' },
-  { ticker: 'WMT', name: 'Walmart Inc.', price: 162.30, change: 0.95, changePercent: 0.59, sector: 'Consumer' },
-  { ticker: 'DIS', name: 'The Walt Disney Company', price: 112.50, change: -2.10, changePercent: -1.83, sector: 'Entertainment' },
-];
+const allStocks = getAllStocks();
 
 const Stocks = () => {
   const { user, loading } = useAuth();

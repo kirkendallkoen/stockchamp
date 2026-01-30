@@ -14,33 +14,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Star, StarOff, Minus, Plus } from 
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-
-// Mock stock data
-const stocksData: Record<string, {
-  ticker: string;
-  name: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  high: number;
-  low: number;
-  volume: string;
-  marketCap: string;
-  sector: string;
-}> = {
-  'AAPL': { ticker: 'AAPL', name: 'Apple Inc.', price: 178.50, change: 2.30, changePercent: 1.30, high: 180.20, low: 175.80, volume: '45.2M', marketCap: '2.78T', sector: 'Technology' },
-  'MSFT': { ticker: 'MSFT', name: 'Microsoft Corporation', price: 378.91, change: -1.25, changePercent: -0.33, high: 382.50, low: 376.20, volume: '22.1M', marketCap: '2.81T', sector: 'Technology' },
-  'GOOGL': { ticker: 'GOOGL', name: 'Alphabet Inc.', price: 141.80, change: 3.45, changePercent: 2.49, high: 143.50, low: 138.20, volume: '28.5M', marketCap: '1.78T', sector: 'Technology' },
-  'AMZN': { ticker: 'AMZN', name: 'Amazon.com Inc.', price: 178.25, change: 1.80, changePercent: 1.02, high: 180.00, low: 175.50, volume: '35.8M', marketCap: '1.85T', sector: 'Consumer' },
-  'TSLA': { ticker: 'TSLA', name: 'Tesla Inc.', price: 248.50, change: -5.20, changePercent: -2.05, high: 255.00, low: 245.30, volume: '62.3M', marketCap: '790B', sector: 'Automotive' },
-  'NVDA': { ticker: 'NVDA', name: 'NVIDIA Corporation', price: 875.30, change: 15.60, changePercent: 1.81, high: 880.00, low: 860.50, volume: '38.9M', marketCap: '2.16T', sector: 'Technology' },
-  'META': { ticker: 'META', name: 'Meta Platforms Inc.', price: 505.75, change: 8.90, changePercent: 1.79, high: 510.00, low: 495.20, volume: '15.2M', marketCap: '1.29T', sector: 'Technology' },
-  'BRK.B': { ticker: 'BRK.B', name: 'Berkshire Hathaway', price: 408.50, change: 2.10, changePercent: 0.52, high: 412.00, low: 405.30, volume: '3.2M', marketCap: '885B', sector: 'Financial' },
-  'JPM': { ticker: 'JPM', name: 'JPMorgan Chase & Co.', price: 195.20, change: -0.85, changePercent: -0.43, high: 198.50, low: 193.80, volume: '8.5M', marketCap: '565B', sector: 'Financial' },
-  'V': { ticker: 'V', name: 'Visa Inc.', price: 275.40, change: 1.25, changePercent: 0.46, high: 278.00, low: 272.50, volume: '5.8M', marketCap: '565B', sector: 'Financial' },
-  'WMT': { ticker: 'WMT', name: 'Walmart Inc.', price: 162.30, change: 0.95, changePercent: 0.59, high: 164.00, low: 160.50, volume: '6.2M', marketCap: '437B', sector: 'Consumer' },
-  'DIS': { ticker: 'DIS', name: 'The Walt Disney Company', price: 112.50, change: -2.10, changePercent: -1.83, high: 116.00, low: 111.20, volume: '12.5M', marketCap: '206B', sector: 'Entertainment' },
-};
+import { stocksData } from '@/data/stocks';
 
 // Mock chart data
 const generateChartData = (basePrice: number) => {
