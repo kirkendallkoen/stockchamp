@@ -7,22 +7,7 @@ import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-
-// Mock current prices (will be replaced with real API)
-const stockData: Record<string, { price: number; change: number; changePercent: number }> = {
-  'AAPL': { price: 178.50, change: 2.30, changePercent: 1.30 },
-  'MSFT': { price: 378.91, change: -1.25, changePercent: -0.33 },
-  'GOOGL': { price: 141.80, change: 3.45, changePercent: 2.49 },
-  'AMZN': { price: 178.25, change: 1.80, changePercent: 1.02 },
-  'TSLA': { price: 248.50, change: -5.20, changePercent: -2.05 },
-  'NVDA': { price: 875.30, change: 15.60, changePercent: 1.81 },
-  'META': { price: 505.75, change: 8.90, changePercent: 1.79 },
-  'BRK.B': { price: 408.50, change: 2.10, changePercent: 0.52 },
-  'JPM': { price: 195.20, change: -0.85, changePercent: -0.43 },
-  'V': { price: 275.40, change: 1.25, changePercent: 0.46 },
-  'WMT': { price: 162.30, change: 0.95, changePercent: 0.59 },
-  'DIS': { price: 112.50, change: -2.10, changePercent: -1.83 },
-};
+import { stocksData } from '@/data/stocks';
 
 const Watchlist = () => {
   const { user, loading: authLoading } = useAuth();
@@ -120,7 +105,7 @@ const Watchlist = () => {
             <CardContent>
               <div className="space-y-3">
                 {watchlist?.map(item => {
-                  const data = stockData[item.ticker] || { price: 0, change: 0, changePercent: 0 };
+                  const data = stocksData[item.ticker] || { price: 0, change: 0, changePercent: 0 };
                   const isGain = data.change >= 0;
 
                   return (
