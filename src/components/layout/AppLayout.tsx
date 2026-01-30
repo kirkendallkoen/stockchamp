@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
   LayoutDashboard, 
   Search, 
@@ -16,7 +17,7 @@ import {
   DollarSign,
   Zap,
   Menu,
-  X
+  Settings
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StockTicker from '@/components/decorations/StockTicker';
@@ -34,6 +35,7 @@ const navItems = [
   { path: '/watchlist', label: 'Watchlist', icon: Star },
   { path: '/history', label: 'History', icon: History },
   { path: '/achievements', label: 'Achievements', icon: Trophy },
+  { path: '/profile', label: 'Settings', icon: Settings },
 ];
 
 // Mobile bottom nav items (subset for cleaner mobile UX)
@@ -42,7 +44,7 @@ const mobileNavItems = [
   { path: '/stocks', label: 'Stocks', icon: Search },
   { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
   { path: '/watchlist', label: 'Watch', icon: Star },
-  { path: '/achievements', label: 'Awards', icon: Trophy },
+  { path: '/profile', label: 'Profile', icon: Settings },
 ];
 
 const AppLayout = ({ children }: AppLayoutProps) => {
@@ -58,9 +60,16 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     }).format(amount);
   };
 
+  const getInitials = () => {
+    if (profile?.username) {
+      return profile.username.charAt(0).toUpperCase();
+    }
+    return 'U';
+  };
+
   const SidebarContent = () => (
     <>
-      {/* Logo */}
+      {/* Logo & Profile */}
       <div className="p-6 border-b border-border/50">
         <Link to="/" className="flex items-center gap-3 group" onClick={() => setMobileMenuOpen(false)}>
           <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
@@ -74,6 +83,26 @@ const AppLayout = ({ children }: AppLayoutProps) => {
               <Zap className="w-2.5 h-2.5 text-yellow" />
               Paper Trading
             </span>
+          </div>
+        </Link>
+        
+        {/* User Profile Link */}
+        <Link 
+          to="/profile" 
+          onClick={() => setMobileMenuOpen(false)}
+          className="mt-4 flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors"
+        >
+          <Avatar className="h-9 w-9 border-2 border-primary/20">
+            <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
+            <AvatarFallback className="bg-primary/10 text-primary text-sm">
+              {getInitials()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">
+              {profile?.username || 'Set up profile'}
+            </p>
+            <p className="text-xs text-muted-foreground">View profile</p>
           </div>
         </Link>
       </div>
