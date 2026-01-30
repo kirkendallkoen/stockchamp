@@ -4,15 +4,14 @@ import { Navigate, Link } from 'react-router-dom';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown, Briefcase, ExternalLink } from 'lucide-react';
+import { TrendingUp, TrendingDown, Briefcase, ExternalLink, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getAllPrices } from '@/data/stocks';
-
-const currentPrices = getAllPrices();
+import { usePriceSimulation } from '@/hooks/usePriceSimulation';
 
 const Portfolio = () => {
   const { user, loading: authLoading } = useAuth();
   const { data: holdings, isLoading: holdingsLoading } = useHoldings();
+  const { prices, lastUpdate, refreshPrices } = usePriceSimulation({ interval: 5000 });
 
   if (authLoading) {
     return (
@@ -39,7 +38,7 @@ const Portfolio = () => {
 
   // Calculate portfolio stats
   const portfolioStats = holdings?.map(holding => {
-    const currentPrice = currentPrices[holding.ticker] || Number(holding.average_cost);
+    const currentPrice = prices[holding.ticker] || Number(holding.average_cost);
     const totalValue = currentPrice * holding.quantity;
     const totalCost = Number(holding.average_cost) * holding.quantity;
     const gainLoss = totalValue - totalCost;
@@ -89,9 +88,24 @@ const Portfolio = () => {
     <AppLayout>
       <div className="space-y-8">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold">My Portfolio 📁</h1>
-          <p className="text-muted-foreground">Your stock holdings</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">My Portfolio 📁</h1>
+            <p className="text-muted-foreground">Your stock holdings</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              Updated: {lastUpdate.toLocaleTimeString()}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={refreshPrices}
+              className="h-8 w-8"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {holdings?.length === 0 ? (

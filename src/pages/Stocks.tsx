@@ -5,15 +5,17 @@ import AppLayout from '@/components/layout/AppLayout';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Search, TrendingUp, TrendingDown, Star } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown, Star, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAllStocks } from '@/data/stocks';
-
-const allStocks = getAllStocks();
+import { usePriceSimulation } from '@/hooks/usePriceSimulation';
 
 const Stocks = () => {
   const { user, loading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
+  const { prices, lastUpdate, refreshPrices } = usePriceSimulation({ interval: 5000 });
+  
+  const allStocks = getAllStocks();
 
   if (loading) {
     return (
@@ -48,9 +50,24 @@ const Stocks = () => {
     <AppLayout>
       <div className="space-y-8">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold">Discover Stocks 🔍</h1>
-          <p className="text-muted-foreground">Find your next investment opportunity</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Discover Stocks 🔍</h1>
+            <p className="text-muted-foreground">Find your next investment opportunity</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              Updated: {lastUpdate.toLocaleTimeString()}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={refreshPrices}
+              className="h-8 w-8"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Search */}
