@@ -5,34 +5,46 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { TrendingUp, Sparkles, DollarSign } from 'lucide-react';
+import { TrendingUp, Sparkles, DollarSign, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-const authSchema = z.object({
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+const signupSchema = z.object({
+  firstName: z.string().min(1, 'Please enter your first name'),
   email: z.string().email('Please enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const [firstName, setFirstName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ firstName?: string; email?: string; password?: string }>({});
   
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
 
   const validateForm = () => {
     try {
-      authSchema.parse({ email, password });
+      if (isLogin) {
+        loginSchema.parse({ email, password });
+      } else {
+        signupSchema.parse({ firstName, email, password });
+      }
       setErrors({});
       return true;
     } catch (error) {
       if (error instanceof z.ZodError) {
-        const fieldErrors: { email?: string; password?: string } = {};
+        const fieldErrors: { firstName?: string; email?: string; password?: string } = {};
         error.errors.forEach((err) => {
+          if (err.path[0] === 'firstName') fieldErrors.firstName = err.message;
           if (err.path[0] === 'email') fieldErrors.email = err.message;
           if (err.path[0] === 'password') fieldErrors.password = err.message;
         });
@@ -63,7 +75,7 @@ const Auth = () => {
           navigate('/');
         }
       } else {
-        const { error } = await signUp(email, password);
+        const { error } = await signUp(email, password, firstName);
         if (error) {
           if (error.message.includes('already registered')) {
             toast.error('This email is already registered. Try logging in instead.');
@@ -71,7 +83,7 @@ const Auth = () => {
             toast.error(error.message);
           }
         } else {
-          toast.success('Account created! You now have $1,000 to invest! 💰');
+          toast.success(`Welcome ${firstName}! You now have $1,000 to invest! 💰`);
           navigate('/');
         }
       }
@@ -104,6 +116,26 @@ const Auth = () => {
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
+            {!isLogin && (
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First Name</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="firstName"
+                    type="text"
+                    placeholder="John"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className={`pl-10 ${errors.firstName ? 'border-destructive' : ''}`}
+                  />
+                </div>
+                {errors.firstName && (
+                  <p className="text-sm text-destructive">{errors.firstName}</p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -173,6 +205,7 @@ const Auth = () => {
                 onClick={() => {
                   setIsLogin(!isLogin);
                   setErrors({});
+                  setFirstName('');
                 }}
                 className="text-primary hover:underline font-semibold"
               >

@@ -11,10 +11,15 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import GlassCard from '@/components/decorations/GlassCard';
 import LiveIndicator from '@/components/decorations/LiveIndicator';
+import { useProfile } from '@/hooks/useProfile';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
   const { prices, lastUpdate, refreshPrices } = usePriceSimulation({ interval: 5000 });
+  const { data: profile } = useProfile();
+  
+  // Get user's first name
+  const firstName = profile?.username || 'Trader';
 
   // Get popular stocks with live prices
   const popularStocks = getAllStocks().slice(0, 8).map(s => ({
@@ -59,7 +64,7 @@ const Dashboard = () => {
             </div>
             <div>
               <h1 className="text-3xl font-bold">
-                Welcome back, <span className="gradient-text">Trader</span>! 🚀
+                Welcome back, <span className="gradient-text">{firstName}</span>! 🚀
               </h1>
               <p className="text-muted-foreground flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-gain" />
