@@ -50,29 +50,29 @@ const Dashboard = () => {
 
   return (
     <AppLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 lg:space-y-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative">
-              <div className="w-14 h-14 gradient-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30 animate-pulse-glow">
-                <Rocket className="w-7 h-7 text-primary-foreground" />
+              <div className="w-12 h-12 sm:w-14 sm:h-14 gradient-primary rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30 animate-pulse-glow">
+                <Rocket className="w-6 h-6 sm:w-7 sm:h-7 text-primary-foreground" />
               </div>
-              <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow rounded-full flex items-center justify-center animate-bounce">
-                <Zap className="w-2.5 h-2.5 text-foreground" />
+              <div className="absolute -top-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 bg-yellow rounded-full flex items-center justify-center animate-bounce">
+                <Zap className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-foreground" />
               </div>
             </div>
             <div>
-              <h1 className="text-3xl font-bold">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
                 Welcome back, <span className="gradient-text">{firstName}</span>! 🚀
               </h1>
-              <p className="text-muted-foreground flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-gain" />
+              <p className="text-sm sm:text-base text-muted-foreground flex items-center gap-2">
+                <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gain" />
                 Here's your portfolio overview
               </p>
             </div>
           </div>
-          <GlassCard className="flex items-center gap-3 px-4 py-2">
+          <GlassCard className="hidden sm:flex items-center gap-3 px-4 py-2">
             <LiveIndicator label="MARKET OPEN" />
             <div className="w-px h-6 bg-border" />
             <span className="text-xs text-muted-foreground">
@@ -89,38 +89,38 @@ const Dashboard = () => {
           </GlassCard>
         </div>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-3 gap-4">
-          <GlassCard gradient="primary" className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-primary" />
+        {/* Quick Stats - Scrollable on mobile */}
+        <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible">
+          <GlassCard gradient="primary" className="p-3 sm:p-4 min-w-[140px] lg:min-w-0 flex-shrink-0 lg:flex-shrink">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-primary/20 flex items-center justify-center">
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Today's Trades</p>
-                <p className="text-xl font-bold">Active</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Trades</p>
+                <p className="text-lg sm:text-xl font-bold">Active</p>
               </div>
             </div>
           </GlassCard>
-          <GlassCard gradient="gain" className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gain/20 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-gain" />
+          <GlassCard gradient="gain" className="p-3 sm:p-4 min-w-[140px] lg:min-w-0 flex-shrink-0 lg:flex-shrink">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gain/20 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-gain" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Market Status</p>
-                <p className="text-xl font-bold text-gain">Bullish</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Market</p>
+                <p className="text-lg sm:text-xl font-bold text-gain">Bullish</p>
               </div>
             </div>
           </GlassCard>
-          <GlassCard gradient="fun" className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-pink/20 flex items-center justify-center">
-                <Zap className="w-5 h-5 text-pink" />
+          <GlassCard gradient="fun" className="p-3 sm:p-4 min-w-[140px] lg:min-w-0 flex-shrink-0 lg:flex-shrink">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-pink/20 flex items-center justify-center">
+                <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-pink" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Simulation</p>
-                <p className="text-xl font-bold">Live</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Status</p>
+                <p className="text-lg sm:text-xl font-bold">Live</p>
               </div>
             </div>
           </GlassCard>
@@ -130,7 +130,7 @@ const Dashboard = () => {
         <PortfolioSummary stockPrices={prices} />
 
         {/* Two Column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           <PopularStocks stocks={popularStocks} loading={false} />
           <RecentTransactions />
         </div>

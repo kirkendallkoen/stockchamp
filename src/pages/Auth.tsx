@@ -93,22 +93,26 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-secondary to-background">
-      {/* Floating decorative elements */}
-      <div className="absolute top-20 left-20 w-20 h-20 bg-primary/20 rounded-full blur-xl animate-bounce-gentle" />
-      <div className="absolute bottom-20 right-20 w-32 h-32 bg-accent/20 rounded-full blur-xl animate-bounce-gentle" style={{ animationDelay: '0.5s' }} />
-      <div className="absolute top-40 right-40 w-16 h-16 bg-pink/20 rounded-full blur-xl animate-bounce-gentle" style={{ animationDelay: '1s' }} />
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-background via-secondary to-background overflow-hidden">
+      {/* Floating decorative elements - hidden on small screens */}
+      <div className="hidden sm:block absolute top-20 left-20 w-20 h-20 bg-primary/20 rounded-full blur-xl animate-bounce-gentle" />
+      <div className="hidden sm:block absolute bottom-20 right-20 w-32 h-32 bg-accent/20 rounded-full blur-xl animate-bounce-gentle" style={{ animationDelay: '0.5s' }} />
+      <div className="hidden sm:block absolute top-40 right-40 w-16 h-16 bg-pink/20 rounded-full blur-xl animate-bounce-gentle" style={{ animationDelay: '1s' }} />
+      
+      {/* Mobile-friendly small orbs */}
+      <div className="sm:hidden absolute top-10 right-10 w-16 h-16 bg-primary/15 rounded-full blur-2xl" />
+      <div className="sm:hidden absolute bottom-10 left-10 w-20 h-20 bg-accent/15 rounded-full blur-2xl" />
 
-      <Card className="w-full max-w-md shadow-2xl border-0 bg-card/80 backdrop-blur-sm">
-        <CardHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center shadow-lg animate-pulse-glow">
-            <TrendingUp className="w-8 h-8 text-primary-foreground" />
+      <Card className="w-full max-w-md shadow-2xl border-0 bg-card/80 backdrop-blur-sm mx-auto">
+        <CardHeader className="text-center space-y-3 sm:space-y-4 pb-4 sm:pb-6">
+          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 gradient-primary rounded-2xl flex items-center justify-center shadow-lg animate-pulse-glow">
+            <TrendingUp className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
           </div>
           <div>
-            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <CardTitle className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
               Stock Simulator
             </CardTitle>
-            <CardDescription className="text-lg mt-2">
+            <CardDescription className="text-base sm:text-lg mt-1 sm:mt-2">
               {isLogin ? 'Welcome back, trader!' : 'Start your trading journey'}
             </CardDescription>
           </div>
