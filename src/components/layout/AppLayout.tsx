@@ -1,8 +1,9 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { 
   LayoutDashboard, 
   Search, 
@@ -13,7 +14,9 @@ import {
   LogOut,
   TrendingUp,
   DollarSign,
-  Zap
+  Zap,
+  Menu,
+  X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StockTicker from '@/components/decorations/StockTicker';
@@ -33,10 +36,20 @@ const navItems = [
   { path: '/achievements', label: 'Achievements', icon: Trophy },
 ];
 
+// Mobile bottom nav items (subset for cleaner mobile UX)
+const mobileNavItems = [
+  { path: '/', label: 'Home', icon: LayoutDashboard },
+  { path: '/stocks', label: 'Stocks', icon: Search },
+  { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
+  { path: '/watchlist', label: 'Watch', icon: Star },
+  { path: '/achievements', label: 'Awards', icon: Trophy },
+];
+
 const AppLayout = ({ children }: AppLayoutProps) => {
   const { signOut } = useAuth();
   const { data: profile } = useProfile();
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -45,97 +58,173 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     }).format(amount);
   };
 
+  const SidebarContent = () => (
+    <>
+      {/* Logo */}
+      <div className="p-6 border-b border-border/50">
+        <Link to="/" className="flex items-center gap-3 group" onClick={() => setMobileMenuOpen(false)}>
+          <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+            <TrendingUp className="w-5 h-5 text-primary-foreground" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-xl font-bold gradient-text">
+              StockSim
+            </span>
+            <span className="text-[10px] text-muted-foreground -mt-1 flex items-center gap-1">
+              <Zap className="w-2.5 h-2.5 text-yellow" />
+              Paper Trading
+            </span>
+          </div>
+        </Link>
+      </div>
+
+      {/* Cash Balance */}
+      <div className="p-4 mx-4 mt-4 glass rounded-xl relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5" />
+        <div className="relative">
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+              <DollarSign className="w-4 h-4" />
+              <span>Cash Balance</span>
+            </div>
+            <LiveIndicator />
+          </div>
+          <p className="text-2xl font-bold text-foreground">
+            {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
+          </p>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        {navItems.map((item) => {
+          const isActive = location.pathname === item.path;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300',
+                isActive
+                  ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
+                  : 'text-muted-foreground hover:bg-secondary/80 hover:text-foreground hover:translate-x-1'
+              )}
+            >
+              <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
+              <span className="font-medium">{item.label}</span>
+              {isActive && (
+                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Sign Out */}
+      <div className="p-4 border-t border-border/50">
+        <Button
+          variant="ghost"
+          className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-destructive/10"
+          onClick={() => {
+            signOut();
+            setMobileMenuOpen(false);
+          }}
+        >
+          <LogOut className="w-5 h-5 mr-3" />
+          Sign Out
+        </Button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
       {/* Floating background orbs */}
       <FloatingOrbs />
 
-      {/* Sidebar */}
-      <aside className="w-64 glass-strong border-r border-border/50 flex flex-col fixed h-full z-20">
-        {/* Logo */}
-        <div className="p-6 border-b border-border/50">
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
-              <TrendingUp className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xl font-bold gradient-text">
-                StockSim
-              </span>
-              <span className="text-[10px] text-muted-foreground -mt-1 flex items-center gap-1">
-                <Zap className="w-2.5 h-2.5 text-yellow" />
-                Paper Trading
-              </span>
-            </div>
-          </Link>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 glass-strong border-r border-border/50 flex-col fixed h-full z-20">
+        <SidebarContent />
+      </aside>
 
-        {/* Cash Balance */}
-        <div className="p-4 mx-4 mt-4 glass rounded-xl relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5" />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <DollarSign className="w-4 h-4" />
-                <span>Cash Balance</span>
-              </div>
-              <LiveIndicator />
+      {/* Mobile Header */}
+      <header className="lg:hidden sticky top-0 z-30 glass-strong border-b border-border/50">
+        <div className="flex items-center justify-between px-4 py-3">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center shadow-md">
+              <TrendingUp className="w-4 h-4 text-primary-foreground" />
             </div>
-            <p className="text-2xl font-bold text-foreground">
-              {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
-            </p>
+            <span className="text-lg font-bold gradient-text">StockSim</span>
+          </Link>
+          
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Balance</p>
+              <p className="text-sm font-bold">
+                {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
+              </p>
+            </div>
+            
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-9 w-9">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72 p-0 glass-strong">
+                <div className="flex flex-col h-full">
+                  <SidebarContent />
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
+        
+        {/* Mobile Stock Ticker */}
+        <StockTicker />
+      </header>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => {
+      {/* Main Content */}
+      <main className="flex-1 lg:ml-64 pb-20 lg:pb-0">
+        {/* Desktop Stock Ticker */}
+        <div className="hidden lg:block sticky top-0 z-10">
+          <StockTicker />
+        </div>
+        
+        <div className="p-4 lg:p-8">
+          {children}
+        </div>
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
+        <div className="flex justify-around items-center py-2">
+          {mobileNavItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
               <Link
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300',
+                  'flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all min-w-[60px]',
                   isActive
-                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
-                    : 'text-muted-foreground hover:bg-secondary/80 hover:text-foreground hover:translate-x-1'
+                    ? 'text-primary'
+                    : 'text-muted-foreground'
                 )}
               >
-                <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
-                <span className="font-medium">{item.label}</span>
-                {isActive && (
-                  <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
-                )}
+                <div className={cn(
+                  'p-1.5 rounded-lg transition-all',
+                  isActive && 'bg-primary/10'
+                )}>
+                  <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
+                </div>
+                <span className="text-[10px] font-medium">{item.label}</span>
               </Link>
             );
           })}
-        </nav>
-
-        {/* Sign Out */}
-        <div className="p-4 border-t border-border/50">
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-destructive/10"
-            onClick={signOut}
-          >
-            <LogOut className="w-5 h-5 mr-3" />
-            Sign Out
-          </Button>
         </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 ml-64">
-        {/* Stock Ticker */}
-        <div className="sticky top-0 z-10">
-          <StockTicker />
-        </div>
-        
-        <div className="p-8">
-          {children}
-        </div>
-      </main>
+      </nav>
     </div>
   );
 };
