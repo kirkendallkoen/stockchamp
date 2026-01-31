@@ -17,7 +17,8 @@ import {
   DollarSign,
   Zap,
   Menu,
-  Settings
+  Settings,
+  Target
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StockTicker from '@/components/decorations/StockTicker';
@@ -32,9 +33,10 @@ const navItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/stocks', label: 'Discover', icon: Search },
   { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
+  { path: '/options', label: 'Options', icon: Target },
   { path: '/watchlist', label: 'Watchlist', icon: Star },
+  { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { path: '/history', label: 'History', icon: History },
-  { path: '/achievements', label: 'Achievements', icon: Trophy },
   { path: '/profile', label: 'Settings', icon: Settings },
 ];
 
@@ -42,8 +44,8 @@ const navItems = [
 const mobileNavItems = [
   { path: '/', label: 'Home', icon: LayoutDashboard },
   { path: '/stocks', label: 'Stocks', icon: Search },
-  { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
-  { path: '/watchlist', label: 'Watch', icon: Star },
+  { path: '/options', label: 'Options', icon: Target },
+  { path: '/leaderboard', label: 'Rank', icon: Trophy },
   { path: '/profile', label: 'Profile', icon: Settings },
 ];
 
