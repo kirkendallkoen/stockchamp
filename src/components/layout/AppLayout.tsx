@@ -215,13 +215,13 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 pb-20 lg:pb-0">
+      <main className="flex-1 lg:ml-64 pb-20 lg:pb-0 w-full min-w-0 overflow-x-hidden">
         {/* Desktop Stock Ticker */}
         <div className="hidden lg:block sticky top-0 z-10">
           <StockTicker />
         </div>
         
-        <div className="p-4 lg:p-8">
+        <div className="p-4 lg:p-8 w-full min-w-0">
           {children}
         </div>
       </main>
