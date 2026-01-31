@@ -1,23 +1,37 @@
-import { getAllStocks } from '@/data/stocks';
-import { usePriceSimulation } from '@/hooks/usePriceSimulation';
+import { useBatchStockQuotes } from '@/hooks/useStockApi';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+// Top stocks to show in the ticker
+const TICKER_SYMBOLS = [
+  'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'META', 'TSLA', 'BRK.B', 'JPM', 'V',
+  'JNJ', 'WMT', 'PG', 'MA', 'HD', 'DIS', 'NFLX', 'PYPL', 'AMD', 'INTC'
+];
+
 const StockTicker = () => {
-  const { prices } = usePriceSimulation({ interval: 3000 });
-  const stocks = getAllStocks().slice(0, 20);
+  const { data, isLoading } = useBatchStockQuotes(TICKER_SYMBOLS);
+  const quotes = data?.quotes || [];
+
+  if (isLoading || quotes.length === 0) {
+    return (
+      <div className="w-full overflow-hidden bg-card/80 backdrop-blur-sm border-b border-border py-2">
+        <div className="flex gap-8 items-center justify-center text-muted-foreground text-sm">
+          Loading real-time market data...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full overflow-hidden bg-card/80 backdrop-blur-sm border-b border-border py-2">
       <div className="animate-ticker flex gap-8 whitespace-nowrap">
-        {[...stocks, ...stocks].map((stock, i) => {
-          const currentPrice = prices[stock.ticker] || stock.price;
+        {[...quotes, ...quotes].map((stock, i) => {
           const isGain = stock.changePercent >= 0;
           
           return (
             <div key={`${stock.ticker}-${i}`} className="flex items-center gap-2 text-sm">
               <span className="font-bold text-foreground">{stock.ticker}</span>
-              <span className="text-muted-foreground">${currentPrice.toFixed(2)}</span>
+              <span className="text-muted-foreground">${stock.price.toFixed(2)}</span>
               <span className={cn(
                 "flex items-center gap-0.5 font-medium",
                 isGain ? "text-gain" : "text-loss"
