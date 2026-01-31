@@ -168,7 +168,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-background flex flex-col lg:flex-row overflow-x-hidden w-full max-w-full">
       {/* Floating background orbs */}
       <FloatingOrbs />
 
