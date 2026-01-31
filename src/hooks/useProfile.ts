@@ -26,7 +26,14 @@ export function useProfile() {
         .eq('user_id', user.id)
         .single();
 
-      if (error) throw error;
+      // If a user somehow has no profile row yet, don't hard-crash the app.
+      // (The backend trigger should create it on signup, but this keeps UI resilient.)
+      // PostgREST uses PGRST116 for "JSON object requested, multiple (or no) rows returned".
+      if (error) {
+        const code = (error as unknown as { code?: string }).code;
+        if (code === 'PGRST116') return null;
+        throw error;
+      }
       return data;
     },
     enabled: !!user,
