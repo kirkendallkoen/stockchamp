@@ -74,6 +74,57 @@ export type Database = {
         }
         Relationships: []
       }
+      options: {
+        Row: {
+          company_name: string
+          created_at: string
+          expiration_date: string
+          id: string
+          option_type: string
+          premium: number
+          purchase_price: number
+          quantity: number
+          sold_price: number | null
+          status: string
+          strike_price: number
+          ticker: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_name: string
+          created_at?: string
+          expiration_date: string
+          id?: string
+          option_type: string
+          premium: number
+          purchase_price: number
+          quantity?: number
+          sold_price?: number | null
+          status?: string
+          strike_price: number
+          ticker: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          expiration_date?: string
+          id?: string
+          option_type?: string
+          premium?: number
+          purchase_price?: number
+          quantity?: number
+          sold_price?: number | null
+          status?: string
+          strike_price?: number
+          ticker?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -166,7 +217,33 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      leaderboard_profiles: {
+        Row: {
+          avatar_url: string | null
+          cash_balance: number | null
+          created_at: string | null
+          id: string | null
+          user_id: string | null
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          cash_balance?: number | null
+          created_at?: string | null
+          id?: string | null
+          user_id?: string | null
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          cash_balance?: number | null
+          created_at?: string | null
+          id?: string | null
+          user_id?: string | null
+          username?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never

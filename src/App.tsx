@@ -13,6 +13,8 @@ import Watchlist from "./pages/Watchlist";
 import History from "./pages/History";
 import Achievements from "./pages/Achievements";
 import Profile from "./pages/Profile";
+import Options from "./pages/Options";
+import Leaderboard from "./pages/Leaderboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +36,8 @@ const App = () => (
             <Route path="/history" element={<History />} />
             <Route path="/achievements" element={<Achievements />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/options" element={<Options />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
