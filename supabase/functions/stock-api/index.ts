@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
+// Real-time stock data from Alpha Vantage API
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
@@ -62,9 +63,24 @@ serve(async (req) => {
       );
     }
 
+    // Support both query params (GET) and body (POST)
+    let action: string | null = null;
+    let symbol: string | null = null;
+
     const url = new URL(req.url);
-    const action = url.searchParams.get('action');
-    const symbol = url.searchParams.get('symbol');
+    action = url.searchParams.get('action');
+    symbol = url.searchParams.get('symbol');
+
+    // If not in query params, try body
+    if (!action && req.method === 'POST') {
+      try {
+        const body = await req.json();
+        action = body.action || null;
+        symbol = body.symbol || null;
+      } catch {
+        console.log('No JSON body or invalid JSON');
+      }
+    }
 
     console.log(`Stock API request: action=${action}, symbol=${symbol}`);
 

@@ -27,25 +27,15 @@ export function useStockQuote(ticker: string | undefined) {
       if (!ticker) return null;
 
       const { data, error } = await supabase.functions.invoke('stock-api', {
-        body: null,
-        headers: {},
+        body: { action: 'quote', symbol: ticker },
       });
 
-      // Use URL params via a different approach
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-api?action=quote&symbol=${ticker}`,
-        {
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-        }
-      );
-
-      if (!response.ok) {
+      if (error) {
+        console.error('Stock API error:', error);
         throw new Error('Failed to fetch stock quote');
       }
 
-      return response.json();
+      return data;
     },
     enabled: !!ticker,
     staleTime: 30000, // Cache for 30 seconds
@@ -59,20 +49,16 @@ export function useBatchStockQuotes(tickers: string[]) {
     queryFn: async (): Promise<{ quotes: StockQuote[] }> => {
       if (tickers.length === 0) return { quotes: [] };
 
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-api?action=batch&symbol=${tickers.join(',')}`,
-        {
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-        }
-      );
+      const { data, error } = await supabase.functions.invoke('stock-api', {
+        body: { action: 'batch', symbol: tickers.join(',') },
+      });
 
-      if (!response.ok) {
+      if (error) {
+        console.error('Stock API batch error:', error);
         throw new Error('Failed to fetch stock quotes');
       }
 
-      return response.json();
+      return data || { quotes: [] };
     },
     enabled: tickers.length > 0,
     staleTime: 30000,
@@ -86,20 +72,16 @@ export function useStockSearch(query: string) {
     queryFn: async (): Promise<{ results: SearchResult[] }> => {
       if (!query || query.length < 2) return { results: [] };
 
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-api?action=search&symbol=${encodeURIComponent(query)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-        }
-      );
+      const { data, error } = await supabase.functions.invoke('stock-api', {
+        body: { action: 'search', symbol: query },
+      });
 
-      if (!response.ok) {
+      if (error) {
+        console.error('Stock API search error:', error);
         throw new Error('Failed to search stocks');
       }
 
-      return response.json();
+      return data || { results: [] };
     },
     enabled: query.length >= 2,
     staleTime: 60000, // Cache search results for 1 minute
