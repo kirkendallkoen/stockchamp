@@ -1,1 +1,4 @@
 project_id = "mhqpqbsjtbbzqehzpzsd"
+
+[functions.stock-api]
+verify_jwt = false
