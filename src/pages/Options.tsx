@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { stocksData } from '@/data/stocks';
 import { useLivePrices } from '@/hooks/useStockApi';
+import OptionsTutorial from '@/components/options/OptionsTutorial';
 import { format, addDays, addWeeks, addMonths, isPast } from 'date-fns';
 
 const Options = () => {
@@ -194,6 +195,7 @@ const Options = () => {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Options Trading</h1>
           <p className="text-muted-foreground">Buy calls and puts on your favorite stocks</p>
+          <div className="mt-3"><OptionsTutorial /></div>
         </div>
 
         {/* Balance Card */}
