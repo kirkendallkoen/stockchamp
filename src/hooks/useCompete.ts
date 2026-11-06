@@ -177,11 +177,16 @@ export function useLeagueActions() {
     }),
     trade: useMutation({
       mutationFn: async (v: { leagueId: string; ticker: string; company: string; qty: number; side: 'BUY' | 'SELL'; price: number }) => {
-        const { data, error } = await supabase.rpc('league_trade', {
-          _league_id: v.leagueId, _ticker: v.ticker, _company: v.company, _qty: v.qty, _side: v.side, _price: v.price,
+        // Price is looked up by the server; v.price is only used for the on-screen check.
+        const { data, error } = await supabase.functions.invoke('trade', {
+          body: { action: 'league', leagueId: v.leagueId, ticker: v.ticker, company: v.company, qty: v.qty, side: v.side },
         });
-        if (error) throw error;
-        return data;
+        if (error) {
+          let msg = 'Trade failed';
+          try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* default */ }
+          throw new Error(msg);
+        }
+        return data?.cash;
       }, onSuccess: done,
     }),
   };
