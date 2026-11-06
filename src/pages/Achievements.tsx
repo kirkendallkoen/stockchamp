@@ -8,6 +8,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { Trophy, Lock, CheckCircle2, Star, Flame, Target, Zap, Crown, Award, Gem, Medal, Rocket, TrendingUp, Shield, Heart, Clock, Users, Coins, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLivePrices } from '@/hooks/useStockApi';
+import { useOptions } from '@/hooks/useOptions';
+import { useWatchlist } from '@/hooks/useWatchlist';
+import { stocksData } from '@/data/stocks';
 
 interface AchievementStats {
   totalTrades: number;
@@ -19,6 +22,18 @@ interface AchievementStats {
   uniqueSectors: number;
   totalProfit: number;
   cashBalance: number;
+  optionsBought: number;
+  callsBought: number;
+  putsBought: number;
+  optionsSold: number;
+  optionsExercised: number;
+  optionWins: number;
+  watchlistCount: number;
+  tickersTraded: number;
+  metalsHeld: number;
+  hasAvatar: boolean;
+  hasName: boolean;
+  biggestPosition: number;
 }
 
 const achievementDefinitions = [
@@ -285,7 +300,119 @@ const achievementDefinitions = [
     check: (stats: AchievementStats) => stats.cashBalance >= 400 && stats.cashBalance <= 600 && stats.holdingsCount >= 3,
     category: 'Strategy',
   },
+  {
+    id: 'first_option', name: 'Option Rookie', description: 'Buy your first put or call', icon: '🎟️', color: 'bg-primary/20 text-primary',
+    check: (stats: AchievementStats) => stats.optionsBought >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'bull_call', name: 'Bull Caller', description: 'Buy a call option', icon: '🐂', color: 'bg-gain/20 text-gain',
+    check: (stats: AchievementStats) => stats.callsBought >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'bear_put', name: 'Bear Hugger', description: 'Buy a put option', icon: '🐻', color: 'bg-loss/20 text-loss',
+    check: (stats: AchievementStats) => stats.putsBought >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'both_ways', name: 'Both Ways', description: 'Own a call and a put at some point', icon: '☯️', color: 'bg-secondary/20 text-secondary',
+    check: (stats: AchievementStats) => stats.callsBought >= 1 && stats.putsBought >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'options_10', name: 'Options Pro', description: 'Buy 10 options contracts', icon: '🎰', color: 'bg-orange/20 text-orange',
+    check: (stats: AchievementStats) => stats.optionsBought >= 10,
+    category: 'Options',
+  },
+  {
+    id: 'cash_out', name: 'Cash Out', description: 'Sell an option before it expires', icon: '💸', color: 'bg-yellow/20 text-yellow',
+    check: (stats: AchievementStats) => stats.optionsSold >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'exerciser', name: 'Strike!', description: 'Exercise an option', icon: '⚡', color: 'bg-blue/20 text-blue',
+    check: (stats: AchievementStats) => stats.optionsExercised >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'option_win', name: 'In The Money', description: 'Sell an option for more than you paid', icon: '🤑', color: 'bg-gain/20 text-gain',
+    check: (stats: AchievementStats) => stats.optionWins >= 1,
+    category: 'Options',
+  },
+  {
+    id: 'watcher', name: 'Window Shopper', description: 'Add a stock to your watchlist', icon: '👀', color: 'bg-primary/20 text-primary',
+    check: (stats: AchievementStats) => stats.watchlistCount >= 1,
+    category: 'Explorer',
+  },
+  {
+    id: 'watch_10', name: 'Eagle Eye', description: 'Watch 10 stocks', icon: '🦅', color: 'bg-secondary/20 text-secondary',
+    check: (stats: AchievementStats) => stats.watchlistCount >= 10,
+    category: 'Explorer',
+  },
+  {
+    id: 'tickers_5', name: 'Explorer', description: 'Trade 5 different stocks', icon: '🧭', color: 'bg-blue/20 text-blue',
+    check: (stats: AchievementStats) => stats.tickersTraded >= 5,
+    category: 'Explorer',
+  },
+  {
+    id: 'tickers_20', name: 'World Tour', description: 'Trade 20 different stocks', icon: '🌍', color: 'bg-orange/20 text-orange',
+    check: (stats: AchievementStats) => stats.tickersTraded >= 20,
+    category: 'Explorer',
+  },
+  {
+    id: 'gold_bug', name: 'Gold Bug', description: 'Hold a precious metal', icon: '🥇', color: 'bg-yellow/20 text-yellow',
+    check: (stats: AchievementStats) => stats.metalsHeld >= 1,
+    category: 'Explorer',
+  },
+  {
+    id: 'metal_trio', name: 'Treasure Chest', description: 'Hold 3 different precious metals', icon: '💰', color: 'bg-yellow/20 text-yellow',
+    check: (stats: AchievementStats) => stats.metalsHeld >= 3,
+    category: 'Explorer',
+  },
+  {
+    id: 'in_profit', name: 'In The Green', description: 'Have holdings worth more than you paid', icon: '📈', color: 'bg-gain/20 text-gain',
+    check: (stats: AchievementStats) => stats.totalProfit > 0,
+    category: 'Profit',
+  },
+  {
+    id: 'profit_100', name: 'Hundred Up', description: 'Be up $100 on your holdings', icon: '💯', color: 'bg-gain/20 text-gain',
+    check: (stats: AchievementStats) => stats.totalProfit >= 100,
+    category: 'Profit',
+  },
+  {
+    id: 'profit_1000', name: 'Big Winner', description: 'Be up $1,000 on your holdings', icon: '🏆', color: 'bg-yellow/20 text-yellow',
+    check: (stats: AchievementStats) => stats.totalProfit >= 1000,
+    category: 'Profit',
+  },
+  {
+    id: 'all_in', name: 'All In', description: 'Put $800+ into one stock', icon: '🎲', color: 'bg-loss/20 text-loss',
+    check: (stats: AchievementStats) => stats.biggestPosition >= 800,
+    category: 'Profit',
+  },
+  {
+    id: 'say_cheese', name: 'Say Cheese', description: 'Add a profile picture', icon: '📸', color: 'bg-primary/20 text-primary',
+    check: (stats: AchievementStats) => stats.hasAvatar,
+    category: 'Fun',
+  },
+  {
+    id: 'name_tag', name: 'Name Tag', description: 'Set your display name', icon: '🏷️', color: 'bg-secondary/20 text-secondary',
+    check: (stats: AchievementStats) => stats.hasName,
+    category: 'Fun',
+  },
+  {
+    id: 'broke', name: 'Living on the Edge', description: 'Get your cash under $1 while holding stocks', icon: '🫠', color: 'bg-orange/20 text-orange',
+    check: (stats: AchievementStats) => stats.cashBalance < 1 && stats.holdingsCount > 0,
+    category: 'Fun',
+  },
+  {
+    id: 'completionist', name: 'Night Owl', description: 'Own stocks, options and a watchlist at once', icon: '🦉', color: 'bg-blue/20 text-blue',
+    check: (stats: AchievementStats) => stats.holdingsCount > 0 && stats.optionsBought > 0 && stats.watchlistCount > 0,
+    category: 'Fun',
+  },
 ];
+
+const METALS = new Set(['GLD', 'IAU', 'SLV', 'PPLT', 'PALL', 'SGOL', 'SIVR', 'GLTR']);
 
 const getCategoryIcon = (category: string) => {
   switch (category) {
@@ -295,6 +422,10 @@ const getCategoryIcon = (category: string) => {
     case 'Spending': return <Coins className="w-4 h-4" />;
     case 'Wealth': return <Crown className="w-4 h-4" />;
     case 'Strategy': return <Shield className="w-4 h-4" />;
+    case 'Options': return <Target className="w-4 h-4" />;
+    case 'Explorer': return <Rocket className="w-4 h-4" />;
+    case 'Profit': return <Flame className="w-4 h-4" />;
+    case 'Fun': return <Sparkles className="w-4 h-4" />;
     default: return <Award className="w-4 h-4" />;
   }
 };
@@ -305,6 +436,8 @@ const Achievements = () => {
   const { data: holdings } = useHoldings();
   const { data: profile } = useProfile();
   const { prices } = useLivePrices();
+  const { data: options } = useOptions();
+  const { data: watchlist } = useWatchlist();
 
   if (authLoading) {
     return (
@@ -337,20 +470,7 @@ const Achievements = () => {
 
   // Calculate unique sectors
   const uniqueSectors = new Set(holdings?.map(h => {
-    // Map tickers to sectors (simplified)
-    const sectors: Record<string, string> = {
-      'AAPL': 'Technology', 'MSFT': 'Technology', 'GOOGL': 'Technology', 'NVDA': 'Technology',
-      'META': 'Technology', 'AMD': 'Technology', 'INTC': 'Technology',
-      'AMZN': 'Consumer', 'WMT': 'Consumer', 'NKE': 'Consumer', 'SBUX': 'Consumer',
-      'TSLA': 'Automotive', 'F': 'Automotive', 'GM': 'Automotive',
-      'JPM': 'Financial', 'V': 'Financial', 'MA': 'Financial', 'BAC': 'Financial',
-      'JNJ': 'Healthcare', 'PFE': 'Healthcare', 'UNH': 'Healthcare',
-      'XOM': 'Energy', 'CVX': 'Energy',
-      'GLD': 'Commodities', 'SLV': 'Commodities', 'PPLT': 'Commodities',
-      'PH': 'Industrial', 'CAT': 'Industrial', 'HON': 'Industrial',
-      'NFLX': 'Entertainment', 'DIS': 'Entertainment',
-    };
-    return sectors[h.ticker] || 'Other';
+    return stocksData[h.ticker]?.sector || 'Other';
   }) || []).size;
 
   // Calculate total profit
@@ -367,6 +487,18 @@ const Achievements = () => {
     uniqueSectors,
     totalProfit,
     cashBalance,
+    optionsBought: options?.reduce((n, o) => n + o.quantity, 0) || 0,
+    callsBought: options?.filter(o => o.option_type.toUpperCase() === 'CALL').length || 0,
+    putsBought: options?.filter(o => o.option_type.toUpperCase() === 'PUT').length || 0,
+    optionsSold: options?.filter(o => o.status === 'SOLD').length || 0,
+    optionsExercised: options?.filter(o => o.status === 'EXERCISED').length || 0,
+    optionWins: options?.filter(o => o.status === 'SOLD' && Number(o.sold_price) > Number(o.purchase_price)).length || 0,
+    watchlistCount: watchlist?.length || 0,
+    tickersTraded: new Set(transactions?.map(t => t.ticker)).size,
+    metalsHeld: holdings?.filter(h => METALS.has(h.ticker)).length || 0,
+    hasAvatar: !!profile?.avatar_url,
+    hasName: !!profile?.username,
+    biggestPosition: holdings?.reduce((m, h) => Math.max(m, (prices[h.ticker] || Number(h.average_cost)) * h.quantity), 0) || 0,
   };
 
   const unlockedCount = achievementDefinitions.filter(a => a.check(stats)).length;
