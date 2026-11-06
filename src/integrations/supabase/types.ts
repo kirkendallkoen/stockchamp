@@ -41,6 +41,30 @@ export type Database = {
         }
         Relationships: []
       }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          status: string
+        }
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       holdings: {
         Row: {
           average_cost: number
@@ -71,6 +95,153 @@ export type Database = {
           ticker?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      league_holdings: {
+        Row: {
+          average_cost: number
+          company_name: string
+          id: string
+          league_id: string
+          quantity: number
+          ticker: string
+          user_id: string
+        }
+        Insert: {
+          average_cost: number
+          company_name: string
+          id?: string
+          league_id: string
+          quantity: number
+          ticker: string
+          user_id: string
+        }
+        Update: {
+          average_cost?: number
+          company_name?: string
+          id?: string
+          league_id?: string
+          quantity?: number
+          ticker?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_holdings_league_id_fkey"
+            columns: ["league_id"]
+            isOneToOne: false
+            referencedRelation: "leagues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      league_members: {
+        Row: {
+          cash_balance: number
+          id: string
+          joined_at: string
+          league_id: string
+          user_id: string
+        }
+        Insert: {
+          cash_balance?: number
+          id?: string
+          joined_at?: string
+          league_id: string
+          user_id: string
+        }
+        Update: {
+          cash_balance?: number
+          id?: string
+          joined_at?: string
+          league_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_members_league_id_fkey"
+            columns: ["league_id"]
+            isOneToOne: false
+            referencedRelation: "leagues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      league_transactions: {
+        Row: {
+          created_at: string
+          id: string
+          league_id: string
+          price_per_share: number
+          quantity: number
+          ticker: string
+          total_amount: number
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          league_id: string
+          price_per_share: number
+          quantity: number
+          ticker: string
+          total_amount: number
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          league_id?: string
+          price_per_share?: number
+          quantity?: number
+          ticker?: string
+          total_amount?: number
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_transactions_league_id_fkey"
+            columns: ["league_id"]
+            isOneToOne: false
+            referencedRelation: "leagues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leagues: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          invite_code: string
+          is_public: boolean
+          name: string
+          owner_id: string | null
+          starting_cash: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string
+          is_public?: boolean
+          name: string
+          owner_id?: string | null
+          starting_cash?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string
+          is_public?: boolean
+          name?: string
+          owner_id?: string | null
+          starting_cash?: number
         }
         Relationships: []
       }
@@ -191,6 +362,36 @@ export type Database = {
         }
         Relationships: []
       }
+      trophies: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          period_start: string
+          place: number
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          period_start: string
+          place: number
+          user_id: string
+          xp: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          period_start?: string
+          place?: number
+          user_id?: string
+          xp?: number
+        }
+        Relationships: []
+      }
       watchlist: {
         Row: {
           company_name: string
@@ -211,6 +412,30 @@ export type Database = {
           created_at?: string
           id?: string
           ticker?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      xp_events: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          reason?: string
           user_id?: string
         }
         Relationships: []
@@ -246,7 +471,48 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      claim_trophies: { Args: never; Returns: undefined }
+      create_league: {
+        Args: { _description: string; _is_public: boolean; _name: string }
+        Returns: string
+      }
+      get_league_by_code: {
+        Args: { _code: string }
+        Returns: {
+          description: string
+          id: string
+          name: string
+        }[]
+      }
+      is_league_member: {
+        Args: { _league_id: string; _user_id: string }
+        Returns: boolean
+      }
+      join_league: {
+        Args: { _code: string; _league_id: string }
+        Returns: string
+      }
+      league_trade: {
+        Args: {
+          _company: string
+          _league_id: string
+          _price: number
+          _qty: number
+          _side: string
+          _ticker: string
+        }
+        Returns: number
+      }
+      leave_league: { Args: { _league_id: string }; Returns: undefined }
+      xp_rankings: {
+        Args: { _friends_only: boolean; _period: string }
+        Returns: {
+          avatar_url: string
+          user_id: string
+          username: string
+          xp: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
