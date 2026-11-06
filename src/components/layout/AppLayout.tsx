@@ -241,7 +241,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
-        <div className="flex justify-around items-center py-2">
+        <div className="flex justify-around items-start py-2 px-1">
           {mobileNavItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
@@ -261,7 +261,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 )}>
                   <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center truncate max-w-full">{item.label === 'Puts & Calls' ? 'Options' : item.label}</span>
+                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">{item.label}</span>
               </Link>
             );
           })}
