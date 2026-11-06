@@ -504,6 +504,46 @@ export type Database = {
         Returns: number
       }
       leave_league: { Args: { _league_id: string }; Returns: undefined }
+      srv_league_trade: {
+        Args: {
+          _company: string
+          _league_id: string
+          _price: number
+          _qty: number
+          _side: string
+          _ticker: string
+          _user: string
+        }
+        Returns: number
+      }
+      srv_option_buy: {
+        Args: {
+          _company: string
+          _expires: string
+          _premium: number
+          _qty: number
+          _strike: number
+          _ticker: string
+          _type: string
+          _user: string
+        }
+        Returns: number
+      }
+      srv_option_close: {
+        Args: { _id: string; _status: string; _user: string; _value: number }
+        Returns: number
+      }
+      srv_stock_trade: {
+        Args: {
+          _company: string
+          _price: number
+          _qty: number
+          _side: string
+          _ticker: string
+          _user: string
+        }
+        Returns: number
+      }
       xp_rankings: {
         Args: { _friends_only: boolean; _period: string }
         Returns: {
