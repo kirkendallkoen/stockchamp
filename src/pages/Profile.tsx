@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, Save, User, ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import DeleteAccount from '@/components/profile/DeleteAccount';
 
 const Profile = () => {
   const { user } = useAuth();
@@ -262,6 +263,7 @@ const Profile = () => {
             </div>
           </CardContent>
         </Card>
+        <DeleteAccount />
       </div>
     </AppLayout>
   );
