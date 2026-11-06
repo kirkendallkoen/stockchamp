@@ -1,273 +1,215 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import {
+  MARKET_DATA_BASE,
+  MARKET_DATA_FEED,
+  MAX_BATCH_SYMBOLS,
+  HISTORY_RANGES,
+  HISTORY_RANGE_NAMES,
+  isHistoryRange,
+  marketDataUrl,
+  parseSymbols,
+  snapshotToQuote,
+  barsToHistory,
+  type HistoryRange,
+  type LiveQuote,
+} from "./quotes.ts";
 
-// Real-time stock data from Alpha Vantage API
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+// Read-only Alpaca market-data proxy.
+//
+// - Credentials live in Cloud secrets (ALPACA_API_KEY_ID / ALPACA_SECRET_KEY)
+//   and are never sent to the browser.
+// - Callers must be signed in; the JWT is verified here in code.
+// - Only GET requests to the market-data host are ever made, so this function
+//   cannot place, cancel or read brokerage orders, and it never writes to the
+//   database. Buying and selling stay virtual-money operations in the app.
 
-interface AlphaVantageGlobalQuote {
-  "Global Quote": {
-    "01. symbol": string;
-    "02. open": string;
-    "03. high": string;
-    "04. low": string;
-    "05. price": string;
-    "06. volume": string;
-    "07. latest trading day": string;
-    "08. previous close": string;
-    "09. change": string;
-    "10. change percent": string;
-  };
-}
+const QUOTE_CACHE_TTL_MS = 20_000;
+const HISTORY_CACHE_TTL_MS = 60_000;
 
-interface AlphaVantageSearchResult {
-  bestMatches: Array<{
-    "1. symbol": string;
-    "2. name": string;
-    "3. type": string;
-    "4. region": string;
-    "8. currency": string;
-  }>;
-}
+const cache = new Map<string, { data: unknown; expiresAt: number }>();
 
-// Cache to avoid hitting API rate limits (5 calls/min on free tier)
-const cache = new Map<string, { data: unknown; timestamp: number }>();
-const CACHE_TTL = 60000; // 1 minute cache
-
-function getCached<T>(key: string): T | null {
-  const cached = cache.get(key);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data as T;
-  }
+function cacheGet<T>(key: string): T | null {
+  const hit = cache.get(key);
+  if (hit && Date.now() < hit.expiresAt) return hit.data as T;
   return null;
 }
 
-function setCache(key: string, data: unknown): void {
-  cache.set(key, { data, timestamp: Date.now() });
+function cacheSet(key: string, data: unknown, ttl: number): void {
+  cache.set(key, { data, expiresAt: Date.now() + ttl });
+}
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+const RequestBody = z.object({
+  action: z.enum(["quote", "batch", "history"]),
+  symbol: z.string().min(1).max(2000),
+  range: z.enum(HISTORY_RANGE_NAMES as [HistoryRange, ...HistoryRange[]]).optional(),
+});
+
+async function alpacaJson(url: string, keyId: string, secret: string): Promise<unknown> {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "APCA-API-KEY-ID": keyId,
+      "APCA-API-SECRET-KEY": secret,
+      "Accept": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Alpaca ${response.status}: ${detail.slice(0, 200)}`);
+  }
+
+  return await response.json();
+}
+
+// One snapshots call prices every symbol that is not already cached.
+async function fetchQuotes(
+  symbols: string[],
+  keyId: string,
+  secret: string,
+): Promise<LiveQuote[]> {
+  const missing = symbols.filter((symbol) => !cacheGet<LiveQuote>(`quote_${symbol}`));
+
+  if (missing.length > 0) {
+    const url = marketDataUrl("snapshots", {
+      symbols: missing.join(","),
+      feed: MARKET_DATA_FEED,
+    });
+    const payload = await alpacaJson(url, keyId, secret) as Record<string, unknown>;
+
+    for (const symbol of missing) {
+      const quote = snapshotToQuote(symbol, payload?.[symbol]);
+      if (quote) cacheSet(`quote_${symbol}`, quote, QUOTE_CACHE_TTL_MS);
+    }
+  }
+
+  return symbols
+    .map((symbol) => cacheGet<LiveQuote>(`quote_${symbol}`))
+    .filter((quote): quote is LiveQuote => quote !== null);
 }
 
 serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    const ALPHA_VANTAGE_API_KEY = Deno.env.get('ALPHA_VANTAGE_API_KEY');
-    if (!ALPHA_VANTAGE_API_KEY) {
-      console.error('ALPHA_VANTAGE_API_KEY is not configured');
-      return new Response(
-        JSON.stringify({ error: 'Stock API not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const keyId = Deno.env.get("ALPACA_API_KEY_ID");
+    const secret = Deno.env.get("ALPACA_SECRET_KEY");
+
+    if (!keyId || !secret) {
+      console.error("Alpaca credentials are not configured");
+      return json({ error: "Stock API not configured" }, 500);
     }
 
-    // Support both query params (GET) and body (POST)
-    let action: string | null = null;
-    let symbol: string | null = null;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } },
+    );
+
+    const { data: claims, error: claimsError } = await supabase.auth.getClaims(
+      authHeader.replace("Bearer ", ""),
+    );
+    if (claimsError || !claims?.claims) {
+      return json({ error: "Unauthorized" }, 401);
+    }
 
     const url = new URL(req.url);
-    action = url.searchParams.get('action');
-    symbol = url.searchParams.get('symbol');
+    let action = url.searchParams.get("action");
+    let symbol = url.searchParams.get("symbol");
+    let rangeParam = url.searchParams.get("range");
 
-    // If not in query params, try body
-    if (!action && req.method === 'POST') {
+    if (!action && req.method === "POST") {
+      let body: unknown;
       try {
-        const body = await req.json();
-        action = body.action || null;
-        symbol = body.symbol || null;
+        body = await req.json();
       } catch {
-        console.log('No JSON body or invalid JSON');
+        return json({ error: "Invalid JSON body" }, 400);
       }
+
+      const parsed = RequestBody.safeParse(body);
+      if (!parsed.success) {
+        return json({ error: parsed.error.flatten().fieldErrors }, 400);
+      }
+      action = parsed.data.action;
+      symbol = parsed.data.symbol;
+      rangeParam = parsed.data.range ?? null;
     }
 
-    console.log(`Stock API request: action=${action}, symbol=${symbol}`);
+    if (action === "quote" && symbol) {
+      const symbols = parseSymbols(symbol, 1);
+      if (!symbols) return json({ error: "Invalid symbol" }, 400);
 
-    if (action === 'quote' && symbol) {
-      // Check cache first
-      const cacheKey = `quote_${symbol}`;
-      const cachedResult = getCached<unknown>(cacheKey);
-      if (cachedResult) {
-        console.log(`Cache hit for ${symbol}`);
-        return new Response(
-          JSON.stringify(cachedResult),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+      const quotes = await fetchQuotes(symbols, keyId, secret);
+      if (quotes.length === 0) {
+        return json({ error: "No data available for this symbol" }, 404);
       }
-
-      // Get real-time quote from Alpha Vantage
-      const quoteResponse = await fetch(
-        `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${symbol}&apikey=${ALPHA_VANTAGE_API_KEY}`
-      );
-      
-      if (!quoteResponse.ok) {
-        const errorText = await quoteResponse.text();
-        console.error(`Alpha Vantage API error: ${quoteResponse.status} - ${errorText}`);
-        return new Response(
-          JSON.stringify({ error: 'Failed to fetch stock quote' }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      const quoteData: AlphaVantageGlobalQuote = await quoteResponse.json();
-      const quote = quoteData["Global Quote"];
-      
-      if (!quote || !quote["05. price"]) {
-        console.error(`No quote data for ${symbol}:`, quoteData);
-        return new Response(
-          JSON.stringify({ error: 'No data available for this symbol' }),
-          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      const price = parseFloat(quote["05. price"]);
-      const change = parseFloat(quote["09. change"]);
-      const changePercent = parseFloat(quote["10. change percent"].replace('%', ''));
-
-      const result = {
-        ticker: symbol,
-        name: symbol, // Alpha Vantage GLOBAL_QUOTE doesn't include company name
-        price: price,
-        change: change,
-        changePercent: changePercent,
-        high: parseFloat(quote["03. high"]),
-        low: parseFloat(quote["04. low"]),
-        open: parseFloat(quote["02. open"]),
-        previousClose: parseFloat(quote["08. previous close"]),
-        marketCap: 'N/A',
-        sector: 'Unknown',
-      };
-
-      setCache(cacheKey, result);
-      console.log(`Quote for ${symbol}:`, result);
-
-      return new Response(
-        JSON.stringify(result),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return json(quotes[0]);
     }
 
-    if (action === 'batch' && symbol) {
-      // Get quotes for multiple symbols - Alpha Vantage has rate limits so we use cache aggressively
-      const symbols = symbol.split(',').slice(0, 5); // Limit to 5 symbols due to rate limits
-      const results = [];
-
-      for (const sym of symbols) {
-        const trimmedSym = sym.trim();
-        const cacheKey = `quote_${trimmedSym}`;
-        
-        // Check cache first
-        const cachedResult = getCached<{ ticker: string; price: number; change: number; changePercent: number; high: number; low: number }>(cacheKey);
-        if (cachedResult) {
-          results.push({
-            ticker: cachedResult.ticker,
-            price: cachedResult.price,
-            change: cachedResult.change,
-            changePercent: cachedResult.changePercent,
-            high: cachedResult.high,
-            low: cachedResult.low,
-          });
-          continue;
-        }
-
-        try {
-          const quoteResponse = await fetch(
-            `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${trimmedSym}&apikey=${ALPHA_VANTAGE_API_KEY}`
-          );
-          
-          if (quoteResponse.ok) {
-            const quoteData: AlphaVantageGlobalQuote = await quoteResponse.json();
-            const quote = quoteData["Global Quote"];
-            
-            if (quote && quote["05. price"]) {
-              const quoteResult = {
-                ticker: trimmedSym,
-                price: parseFloat(quote["05. price"]),
-                change: parseFloat(quote["09. change"]),
-                changePercent: parseFloat(quote["10. change percent"].replace('%', '')),
-                high: parseFloat(quote["03. high"]),
-                low: parseFloat(quote["04. low"]),
-              };
-              
-              setCache(cacheKey, quoteResult);
-              results.push(quoteResult);
-            }
-          }
-        } catch (error) {
-          console.error(`Error fetching ${trimmedSym}:`, error);
-        }
-        
-        // Add small delay between requests to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 250));
+    if (action === "batch" && symbol) {
+      const symbols = parseSymbols(symbol, MAX_BATCH_SYMBOLS);
+      if (!symbols) {
+        return json({ error: `Invalid symbol list (max ${MAX_BATCH_SYMBOLS})` }, 400);
       }
 
-      console.log(`Batch quotes for ${symbols.length} symbols:`, results.length, 'successful');
-
-      return new Response(
-        JSON.stringify({ quotes: results }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      const quotes = await fetchQuotes(symbols, keyId, secret);
+      return json({ quotes });
     }
 
-    if (action === 'search' && symbol) {
-      // Check cache first
-      const cacheKey = `search_${symbol}`;
-      const cachedResult = getCached<{ results: unknown[] }>(cacheKey);
-      if (cachedResult) {
-        console.log(`Cache hit for search: ${symbol}`);
-        return new Response(
-          JSON.stringify(cachedResult),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    if (action === "history" && symbol) {
+      const symbols = parseSymbols(symbol, 1);
+      if (!symbols) return json({ error: "Invalid symbol" }, 400);
+
+      if (rangeParam && !isHistoryRange(rangeParam)) {
+        return json(
+          { error: `Unsupported range. Use ${HISTORY_RANGE_NAMES.join(", ")}` },
+          400,
         );
       }
+      const range: HistoryRange = isHistoryRange(rangeParam) ? rangeParam : "1M";
+      const { timeframe, limit } = HISTORY_RANGES[range];
 
-      // Search for stocks
-      const searchResponse = await fetch(
-        `https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords=${encodeURIComponent(symbol)}&apikey=${ALPHA_VANTAGE_API_KEY}`
-      );
+      const cacheKey = `history_${symbols[0]}_${range}`;
+      let bars = cacheGet<unknown[]>(cacheKey) as ReturnType<typeof barsToHistory> | null;
 
-      if (!searchResponse.ok) {
-        const errorText = await searchResponse.text();
-        console.error(`Alpha Vantage search error: ${searchResponse.status} - ${errorText}`);
-        return new Response(
-          JSON.stringify({ error: 'Failed to search stocks' }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+      if (!bars) {
+        const barsUrl = marketDataUrl(`${symbols[0]}/bars`, {
+          timeframe,
+          feed: MARKET_DATA_FEED,
+          limit,
+        });
+        const payload = await alpacaJson(barsUrl, keyId, secret);
+        bars = barsToHistory(payload);
+        if (bars.length > 0) cacheSet(cacheKey, bars, HISTORY_CACHE_TTL_MS);
       }
 
-      const searchData: AlphaVantageSearchResult = await searchResponse.json();
-      
-      // Filter to US stocks and limit results
-      const results = searchData.bestMatches
-        ?.filter((stock) => stock["4. region"] === "United States" && stock["8. currency"] === "USD")
-        ?.slice(0, 10)
-        ?.map((stock) => ({
-          ticker: stock["1. symbol"],
-          name: stock["2. name"],
-        })) || [];
+      if (bars.length === 0) {
+        return json({ error: "No price history for this symbol" }, 404);
+      }
 
-      const searchResult = { results };
-      setCache(cacheKey, searchResult);
-      
-      console.log(`Search for "${symbol}": ${results.length} results`);
-
-      return new Response(
-        JSON.stringify(searchResult),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return json({ ticker: symbols[0], range, bars });
     }
 
-    return new Response(
-      JSON.stringify({ error: 'Invalid action or missing parameters' }),
-      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-
+    return json({ error: "Invalid action or missing parameters" }, 400);
   } catch (error) {
-    console.error('Stock API error:', error);
-    return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    console.error("Stock API error:", error);
+    return json({ error: "Internal server error" }, 500);
   }
 });
