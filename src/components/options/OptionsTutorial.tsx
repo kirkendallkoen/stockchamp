@@ -1,10 +1,12 @@
 import { PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import tutorialVideo from '@/assets/videos/puts_and_calls_tutorial.mp4.asset.json';
+// Loaded via glob so the page still works before the video file exists.
+const videoAssets = import.meta.glob<{ url: string }>('@/assets/videos/puts_and_calls_tutorial.mp4.asset.json', { eager: true, import: 'default' });
+const tutorialUrl = Object.values(videoAssets)[0]?.url;
 
 // Optional "how puts & calls work" video, opened from a button on the Options page.
-const OptionsTutorial = () => (
+const OptionsTutorial = () => !tutorialUrl ? null : (
   <Dialog>
     <DialogTrigger asChild>
       <Button variant="outline" className="gap-2">
@@ -16,7 +18,7 @@ const OptionsTutorial = () => (
       <DialogHeader>
         <DialogTitle>How puts & calls work</DialogTitle>
       </DialogHeader>
-      <video src={tutorialVideo.url} controls playsInline className="w-full rounded-lg" />
+      <video src={tutorialUrl} controls playsInline className="w-full rounded-lg" />
     </DialogContent>
   </Dialog>
 );
