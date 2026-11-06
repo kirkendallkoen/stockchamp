@@ -53,6 +53,7 @@ const navItems = [
 const mobileNavItems = [
   { path: '/', label: 'Home', icon: LayoutDashboard },
   { path: '/stocks', label: 'Stocks', icon: Search },
+  { path: '/news', label: 'News', icon: Newspaper },
   { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/leagues', label: 'Leagues', icon: Users },
   { path: '/compete', label: 'Compete', icon: Swords },
@@ -240,7 +241,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
-        <div className="flex justify-around items-center py-2">
+        <div className="flex justify-around items-start py-2 px-1">
           {mobileNavItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
@@ -248,7 +249,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all min-w-[60px]',
+                  'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
                   isActive
                     ? 'text-primary'
                     : 'text-muted-foreground'
@@ -260,7 +261,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 )}>
                   <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
                 </div>
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">{item.label}</span>
               </Link>
             );
           })}
