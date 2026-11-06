@@ -14,6 +14,12 @@ import {
   parseSymbols,
   snapshotToQuote,
   barsToHistory,
+  NEWS_CATEGORIES,
+  matchesCategory,
+  newsUrl,
+  normalizeNews,
+  type NewsArticle,
+  type NewsCategory,
   type HistoryRange,
   type LiveQuote,
 } from "./quotes.ts";
@@ -29,6 +35,7 @@ import {
 
 const QUOTE_CACHE_TTL_MS = 20_000;
 const HISTORY_CACHE_TTL_MS = 60_000;
+const NEWS_CACHE_TTL_MS = 120_000;
 
 const cache = new Map<string, { data: unknown; expiresAt: number }>();
 
@@ -50,8 +57,10 @@ function json(data: unknown, status = 200): Response {
 }
 
 const RequestBody = z.object({
-  action: z.enum(["quote", "batch", "history"]),
-  symbol: z.string().min(1).max(2000),
+  action: z.enum(["quote", "batch", "history", "news"]),
+  symbol: z.string().max(2000).optional(),
+  category: z.enum(NEWS_CATEGORIES as unknown as [NewsCategory, ...NewsCategory[]]).optional(),
+  pageToken: z.string().max(500).optional(),
   range: z.enum(HISTORY_RANGE_NAMES as [HistoryRange, ...HistoryRange[]]).optional(),
 });
 
@@ -135,6 +144,8 @@ serve(async (req) => {
     let action = url.searchParams.get("action");
     let symbol = url.searchParams.get("symbol");
     let rangeParam = url.searchParams.get("range");
+    let category: NewsCategory = "market";
+    let pageToken: string | undefined;
 
     if (!action && req.method === "POST") {
       let body: unknown;
@@ -149,8 +160,10 @@ serve(async (req) => {
         return json({ error: parsed.error.flatten().fieldErrors }, 400);
       }
       action = parsed.data.action;
-      symbol = parsed.data.symbol;
+      symbol = parsed.data.symbol ?? null;
       rangeParam = parsed.data.range ?? null;
+      category = parsed.data.category ?? "market";
+      pageToken = parsed.data.pageToken;
     }
 
     if (action === "quote" && symbol) {
@@ -209,6 +222,27 @@ serve(async (req) => {
       }
 
       return json({ ticker: symbols[0], range, bars });
+    }
+
+    if (action === "news") {
+      const symbols = symbol ? parseSymbols(symbol, 10) : [];
+      if (symbol && !symbols) return json({ error: "Invalid symbol" }, 400);
+      const cacheKey = `news_${(symbols ?? []).join(",")}_${category}_${pageToken ?? ""}`;
+      const cached = cacheGet<unknown>(cacheKey);
+      if (cached) return json(cached);
+
+      // Keyword categories may discard articles, so scan up to 3 pages of 50.
+      const articles: NewsArticle[] = [];
+      let token = pageToken;
+      for (let i = 0; i < 3 && articles.length < 20; i++) {
+        const page = normalizeNews(await alpacaJson(newsUrl({ symbols: symbols ?? [], limit: 50, pageToken: token }), keyId, secret));
+        articles.push(...page.articles.filter((a) => matchesCategory(a, category)));
+        token = page.nextPageToken ?? undefined;
+        if (!token) break;
+      }
+      const result = { articles, nextPageToken: token ?? null, fetchedAt: new Date().toISOString(), source: "Alpaca news feed" };
+      cacheSet(cacheKey, result, NEWS_CACHE_TTL_MS);
+      return json(result);
     }
 
     return json({ error: "Invalid action or missing parameters" }, 400);

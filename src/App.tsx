@@ -15,6 +15,7 @@ import Achievements from "./pages/Achievements";
 import Leagues from "./pages/Leagues";
 import LeagueDetail from "./pages/LeagueDetail";
 import Compete from "./pages/Compete";
+import News from "./pages/News";
 import Friends from "./pages/Friends";
 import Profile from "./pages/Profile";
 import Options from "./pages/Options";
@@ -45,6 +46,7 @@ const App = () => (
             <Route path="/leagues" element={<Leagues />} />
             <Route path="/leagues/:id" element={<LeagueDetail />} />
             <Route path="/compete" element={<Compete />} />
+            <Route path="/news" element={<News />} />
             <Route path="/friends" element={<Friends />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

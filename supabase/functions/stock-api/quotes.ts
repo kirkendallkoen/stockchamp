@@ -164,3 +164,67 @@ export function barsToHistory(payload: unknown): HistoryPoint[] {
   }
   return out;
 }
+
+// ---- News (Alpaca /v1beta1/news, Benzinga-sourced) ----
+export const NEWS_BASE = "https://data.alpaca.markets/v1beta1/news";
+export const NEWS_CATEGORIES = ["market", "company", "earnings", "economic"] as const;
+export type NewsCategory = typeof NEWS_CATEGORIES[number];
+
+export interface NewsArticle {
+  id: number;
+  headline: string;
+  summary: string;
+  author: string;
+  source: string;
+  url: string;
+  symbols: string[];
+  createdAt: string;
+  updatedAt: string;
+  image: string | null;
+}
+
+const EARNINGS_RE = /\b(earnings|EPS|quarterly results|Q[1-4]\b|revenue|guidance|beats|misses|profit)\b/i;
+const ECONOMIC_RE = /\b(Fed|Federal Reserve|FOMC|inflation|CPI|PPI|GDP|jobs report|payrolls|unemployment|interest rates?|rate (cut|hike)|Treasury|yields?|recession|tariffs?|economy|economic)\b/i;
+
+/** Alpaca news has no category field, so categories are keyword-based. */
+export function matchesCategory(a: NewsArticle, c: NewsCategory): boolean {
+  const text = `${a.headline} ${a.summary}`;
+  if (c === "company") return a.symbols.length > 0;
+  if (c === "earnings") return EARNINGS_RE.test(text);
+  if (c === "economic") return ECONOMIC_RE.test(text);
+  return true;
+}
+
+export function newsUrl(params: { symbols?: string[]; limit: number; pageToken?: string }): string {
+  const u = new URL(NEWS_BASE);
+  u.searchParams.set("limit", String(params.limit));
+  u.searchParams.set("sort", "desc");
+  u.searchParams.set("include_content", "false");
+  if (params.symbols?.length) u.searchParams.set("symbols", params.symbols.join(","));
+  if (params.pageToken) u.searchParams.set("page_token", params.pageToken);
+  return u.toString();
+}
+
+const stripHtml = (s: string) => s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+
+export function normalizeNews(payload: unknown): { articles: NewsArticle[]; nextPageToken: string | null } {
+  const p = payload as { news?: unknown[]; next_page_token?: string | null };
+  const articles = (p?.news ?? []).flatMap((raw) => {
+    const n = raw as Record<string, unknown>;
+    if (typeof n.headline !== "string" || typeof n.url !== "string" && n.url !== undefined) return [];
+    const images = Array.isArray(n.images) ? n.images as { size?: string; url?: string }[] : [];
+    return [{
+      id: Number(n.id),
+      headline: stripHtml(n.headline),
+      summary: stripHtml(String(n.summary ?? "")),
+      author: String(n.author ?? ""),
+      source: String(n.source ?? "benzinga"),
+      url: String(n.url ?? ""),
+      symbols: Array.isArray(n.symbols) ? (n.symbols as string[]) : [],
+      createdAt: String(n.created_at ?? ""),
+      updatedAt: String(n.updated_at ?? n.created_at ?? ""),
+      image: images.find((i) => i.size === "small")?.url ?? images[0]?.url ?? null,
+    }];
+  });
+  return { articles, nextPageToken: p?.next_page_token ?? null };
+}
