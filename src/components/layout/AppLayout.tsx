@@ -18,7 +18,8 @@ import {
   Zap,
   Menu,
   Settings,
-  Target
+  Target,
+  Medal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StockTicker from '@/components/decorations/StockTicker';
@@ -35,6 +36,7 @@ const navItems = [
   { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
   { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/watchlist', label: 'Watchlist', icon: Star },
+  { path: '/achievements', label: 'Achievements', icon: Medal },
   { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { path: '/history', label: 'History', icon: History },
   { path: '/profile', label: 'Settings', icon: Settings },
@@ -45,6 +47,7 @@ const mobileNavItems = [
   { path: '/', label: 'Home', icon: LayoutDashboard },
   { path: '/stocks', label: 'Stocks', icon: Search },
   { path: '/options', label: 'Puts & Calls', icon: Target },
+  { path: '/achievements', label: 'Badges', icon: Medal },
   { path: '/leaderboard', label: 'Rank', icon: Trophy },
   { path: '/profile', label: 'Profile', icon: Settings },
 ];
