@@ -23,7 +23,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StockTicker from '@/components/decorations/StockTicker';
-import FloatingOrbs from '@/components/decorations/FloatingOrbs';
 import LiveIndicator from '@/components/decorations/LiveIndicator';
 
 interface AppLayoutProps {
@@ -175,7 +174,6 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <div className="min-h-screen bg-background flex flex-col lg:flex-row overflow-x-hidden w-full max-w-full">
       {/* Floating background orbs */}
-      <FloatingOrbs />
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 glass-strong border-r border-border/50 flex-col fixed h-full z-20">
