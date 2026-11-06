@@ -239,7 +239,7 @@ export const formatVolume = (volume: number): string => {
   return String(Math.round(volume));
 };
 
-// Get current stock data with simulated prices
+// Catalog view that reflects the latest quotes fetched from the market-data function
 export const stocksData: Record<string, StockData> = new Proxy({} as Record<string, StockData>, {
   get(target, prop: string) {
     if (typeof prop !== 'string') return undefined;
