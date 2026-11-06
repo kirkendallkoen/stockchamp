@@ -240,7 +240,7 @@ serve(async (req) => {
         token = page.nextPageToken ?? undefined;
         if (!token) break;
       }
-      const result = { articles, nextPageToken: token ?? null, fetchedAt: new Date().toISOString(), source: "Benzinga via Alpaca" };
+      const result = { articles, nextPageToken: token ?? null, fetchedAt: new Date().toISOString(), source: "Alpaca news feed" };
       cacheSet(cacheKey, result, NEWS_CACHE_TTL_MS);
       return json(result);
     }
