@@ -14,21 +14,8 @@ import { ArrowLeft, TrendingUp, TrendingDown, Star, StarOff, Minus, Plus } from 
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { stocksData } from '@/data/stocks';
-
-// Mock chart data
-const generateChartData = (basePrice: number) => {
-  const data = [];
-  let price = basePrice * 0.95;
-  for (let i = 30; i >= 0; i--) {
-    price = price + (Math.random() - 0.48) * (basePrice * 0.02);
-    data.push({
-      date: `Day ${30 - i}`,
-      price: Math.round(price * 100) / 100,
-    });
-  }
-  return data;
-};
+import { stocksData, formatVolume } from '@/data/stocks';
+import { useStockQuote, useStockHistory } from '@/hooks/useStockApi';
 
 const StockDetail = () => {
   const { ticker } = useParams<{ ticker: string }>();
@@ -36,6 +23,8 @@ const StockDetail = () => {
   const { data: profile } = useProfile();
   const { data: holdings } = useHoldings();
   const { data: watchlist } = useWatchlist();
+  const { data: liveQuote } = useStockQuote(ticker);
+  const { data: history } = useStockHistory(ticker, '1M');
   const updateCashBalance = useUpdateCashBalance();
   const upsertHolding = useUpsertHolding();
   const deleteHolding = useDeleteHolding();
@@ -58,7 +47,23 @@ const StockDetail = () => {
     return <Navigate to="/auth" replace />;
   }
 
-  const stock = ticker ? stocksData[ticker.toUpperCase()] : null;
+  const baseStock = ticker ? stocksData[ticker.toUpperCase()] : undefined;
+  const stock = baseStock
+    ? liveQuote
+      ? {
+          ...baseStock,
+          price: liveQuote.price,
+          change: liveQuote.change,
+          changePercent: liveQuote.changePercent,
+          high: liveQuote.high ?? baseStock.high,
+          low: liveQuote.low ?? baseStock.low,
+          volume:
+            liveQuote.volume !== undefined
+              ? formatVolume(liveQuote.volume)
+              : baseStock.volume,
+        }
+      : baseStock
+    : undefined;
 
   if (!stock) {
     return (
@@ -73,7 +78,10 @@ const StockDetail = () => {
     );
   }
 
-  const chartData = generateChartData(stock.price);
+  const chartData = (history?.bars ?? []).map(bar => ({
+    date: new Date(bar.date).toLocaleDateString(),
+    price: bar.price,
+  }));
   const isGain = stock.change >= 0;
   const cashBalance = profile ? Number(profile.cash_balance) : 0;
   const currentHolding = holdings?.find(h => h.ticker === stock.ticker);
@@ -246,7 +254,8 @@ const StockDetail = () => {
               </CardHeader>
               <CardContent>
                 <div className="h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
+                  {chartData.length > 1 ? (
+                    <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData}>
                       <XAxis dataKey="date" hide />
                       <YAxis domain={['auto', 'auto']} hide />
@@ -267,6 +276,11 @@ const StockDetail = () => {
                       />
                     </LineChart>
                   </ResponsiveContainer>
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                      Loading price history...
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
