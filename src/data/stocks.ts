@@ -12,7 +12,8 @@ export interface StockData {
   sector: string;
 }
 
-// Base stock data - prices will be simulated from these
+// Base stock data - catalog metadata (names, sectors, market cap).
+// Prices, changes, highs/lows and volume come from live Alpaca quotes.
 const baseStocksData: Record<string, StockData> = {
   // Technology
   'AAPL': { ticker: 'AAPL', name: 'Apple Inc.', price: 178.50, change: 2.30, changePercent: 1.30, high: 180.20, low: 175.80, volume: '45.2M', marketCap: '2.78T', sector: 'Technology' },
@@ -188,63 +189,75 @@ const baseStocksData: Record<string, StockData> = {
   'MET': { ticker: 'MET', name: 'MetLife Inc.', price: 72.45, change: 0.85, changePercent: 1.19, high: 73.50, low: 71.60, volume: '4.2M', marketCap: '55B', sector: 'Financial' },
 };
 
-// Dynamic pricing simulation state
-let simulatedPrices: Record<string, number> = {};
-let lastSimulationTime = 0;
+// ---- Live market data store ----
+// Prices come from the Alpaca quote function (supabase/functions/stock-api).
+// This module only keeps the newest snapshot the app has fetched; it never
+// generates prices of its own.
+export interface LiveQuote {
+  ticker: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  high?: number;
+  low?: number;
+  open?: number;
+  previousClose?: number;
+  volume?: number;
+}
 
-// Initialize simulated prices from base data
-const initializeSimulatedPrices = () => {
-  Object.entries(baseStocksData).forEach(([ticker, data]) => {
-    simulatedPrices[ticker] = data.price;
+let liveQuotes: Record<string, LiveQuote> = {};
+let lastQuoteUpdate: Date | null = null;
+
+// Store the quotes the app just fetched, ignoring anything unusable.
+export const setLiveQuotes = (quotes: LiveQuote[]): void => {
+  let changed = false;
+  quotes.forEach((quote) => {
+    if (!quote || typeof quote.ticker !== 'string') return;
+    if (!Number.isFinite(quote.price) || quote.price <= 0) return;
+    liveQuotes[quote.ticker.toUpperCase()] = { ...quote, ticker: quote.ticker.toUpperCase() };
+    changed = true;
   });
-  lastSimulationTime = Date.now();
+  if (changed) lastQuoteUpdate = new Date();
 };
 
-// Initialize on module load
-initializeSimulatedPrices();
+export const clearLiveQuotes = (): void => {
+  liveQuotes = {};
+  lastQuoteUpdate = null;
+};
 
-// Simulate price changes (call this to update prices)
-export const simulatePriceChanges = (): void => {
-  const now = Date.now();
-  
-  Object.entries(baseStocksData).forEach(([ticker, baseData]) => {
-    const currentPrice = simulatedPrices[ticker] || baseData.price;
-    
-    // Random walk: -2% to +2% change
-    const volatility = ticker.includes('COIN') || ticker.includes('MSTR') || ticker.includes('RIVN') || ticker.includes('LCID') 
-      ? 0.04  // Higher volatility for crypto/EV stocks
-      : ticker.includes('GLD') || ticker.includes('SLV') || ticker.includes('PPLT')
-        ? 0.015  // Lower volatility for precious metals
-        : 0.02;  // Normal volatility
-    
-    const changePercent = (Math.random() - 0.5) * 2 * volatility;
-    const newPrice = Math.max(0.01, currentPrice * (1 + changePercent));
-    
-    simulatedPrices[ticker] = parseFloat(newPrice.toFixed(2));
-  });
-  
-  lastSimulationTime = now;
+export const getLiveQuote = (ticker: string): LiveQuote | undefined =>
+  liveQuotes[ticker.toUpperCase()];
+
+export const getLastQuoteUpdate = (): Date | null => lastQuoteUpdate;
+
+// 3422622 -> "3.4M"
+export const formatVolume = (volume: number): string => {
+  if (!Number.isFinite(volume) || volume <= 0) return '0';
+  if (volume >= 1e9) return `${(volume / 1e9).toFixed(1)}B`;
+  if (volume >= 1e6) return `${(volume / 1e6).toFixed(1)}M`;
+  if (volume >= 1e3) return `${(volume / 1e3).toFixed(1)}K`;
+  return String(Math.round(volume));
 };
 
 // Get current stock data with simulated prices
 export const stocksData: Record<string, StockData> = new Proxy({} as Record<string, StockData>, {
   get(target, prop: string) {
     if (typeof prop !== 'string') return undefined;
-    
+
     const baseData = baseStocksData[prop];
     if (!baseData) return undefined;
-    
-    const currentPrice = simulatedPrices[prop] || baseData.price;
-    const priceChange = currentPrice - baseData.price;
-    const changePercent = (priceChange / baseData.price) * 100;
-    
+
+    const live = liveQuotes[prop];
+    if (!live) return baseData;
+
     return {
       ...baseData,
-      price: currentPrice,
-      change: parseFloat(priceChange.toFixed(2)),
-      changePercent: parseFloat(changePercent.toFixed(2)),
-      high: Math.max(currentPrice, baseData.high || currentPrice),
-      low: Math.min(currentPrice, baseData.low || currentPrice),
+      price: live.price,
+      change: live.change,
+      changePercent: live.changePercent,
+      high: live.high ?? Math.max(live.price, baseData.high ?? live.price),
+      low: live.low ?? Math.min(live.price, baseData.low ?? live.price),
+      volume: live.volume !== undefined ? formatVolume(live.volume) : baseData.volume,
     };
   },
   ownKeys() {
@@ -271,21 +284,21 @@ export const getAllStocks = (): StockData[] => {
 
 // Get current price for a ticker
 export const getStockPrice = (ticker: string): number => {
-  return simulatedPrices[ticker] || baseStocksData[ticker]?.price || 0;
+  return getLiveQuote(ticker)?.price ?? baseStocksData[ticker]?.price ?? 0;
 };
 
 // Get all current prices as a map
 export const getAllPrices = (): Record<string, number> => {
   const prices: Record<string, number> = {};
   Object.keys(baseStocksData).forEach(ticker => {
-    prices[ticker] = simulatedPrices[ticker] || baseStocksData[ticker].price;
+    prices[ticker] = getStockPrice(ticker);
   });
   return prices;
 };
 
-// Reset prices to base values
+// Drop every fetched quote (used when a user signs out)
 export const resetPrices = (): void => {
-  initializeSimulatedPrices();
+  clearLiveQuotes();
 };
 
 // Get stock by ticker
