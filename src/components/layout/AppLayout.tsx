@@ -53,6 +53,7 @@ const navItems = [
 const mobileNavItems = [
   { path: '/', label: 'Home', icon: LayoutDashboard },
   { path: '/stocks', label: 'Stocks', icon: Search },
+  { path: '/news', label: 'News', icon: Newspaper },
   { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/leagues', label: 'Leagues', icon: Users },
   { path: '/compete', label: 'Compete', icon: Swords },
