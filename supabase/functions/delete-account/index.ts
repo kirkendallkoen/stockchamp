@@ -40,6 +40,7 @@ async function handle(req: Request): Promise<Response> {
   if (files?.length) await admin.storage.from("avatars").remove(files.map((f) => `${userId}/${f.name}`));
 
   const { error: delErr } = await admin.auth.admin.deleteUser(userId);
-  if (delErr) return json({ error: "Failed to delete account" }, 500);
+  // Already-deleted accounts (stale sign-ins) count as success so the app can sign out cleanly.
+  if (delErr && delErr.status !== 404 && !/not.?found/i.test(delErr.message)) return json({ error: "Failed to delete account" }, 500);
   return json({ success: true });
 }

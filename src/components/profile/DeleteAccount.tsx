@@ -19,6 +19,7 @@ const DeleteAccount = () => {
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
     if (error) {
       setDeleting(false);
+      console.error(error);
       toast.error('Could not delete your account. Please try again.');
       return;
     }
