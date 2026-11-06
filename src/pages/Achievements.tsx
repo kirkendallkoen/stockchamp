@@ -7,7 +7,7 @@ import { useHoldings } from '@/hooks/useHoldings';
 import { useProfile } from '@/hooks/useProfile';
 import { Trophy, Lock, CheckCircle2, Star, Flame, Target, Zap, Crown, Award, Gem, Medal, Rocket, TrendingUp, Shield, Heart, Clock, Users, Coins, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { usePriceSimulation } from '@/hooks/usePriceSimulation';
+import { useLivePrices } from '@/hooks/useStockApi';
 
 interface AchievementStats {
   totalTrades: number;
@@ -304,7 +304,7 @@ const Achievements = () => {
   const { data: transactions } = useTransactions();
   const { data: holdings } = useHoldings();
   const { data: profile } = useProfile();
-  const { prices } = usePriceSimulation({ interval: 10000 });
+  const { prices } = useLivePrices();
 
   if (authLoading) {
     return (

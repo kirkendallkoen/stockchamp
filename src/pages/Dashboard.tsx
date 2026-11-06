@@ -6,7 +6,7 @@ import PopularStocks from '@/components/dashboard/PopularStocks';
 import RecentTransactions from '@/components/dashboard/RecentTransactions';
 import { Sparkles, RefreshCw, Rocket, TrendingUp, Zap } from 'lucide-react';
 import { getAllStocks } from '@/data/stocks';
-import { usePriceSimulation } from '@/hooks/usePriceSimulation';
+import { useLivePrices } from '@/hooks/useStockApi';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import GlassCard from '@/components/decorations/GlassCard';
@@ -15,7 +15,7 @@ import { useProfile } from '@/hooks/useProfile';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
-  const { prices, lastUpdate, refreshPrices } = usePriceSimulation({ interval: 5000 });
+  const { prices, lastUpdate, refreshPrices } = useLivePrices();
   const { data: profile } = useProfile();
   
   // Get user's first name

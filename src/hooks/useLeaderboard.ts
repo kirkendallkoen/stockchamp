@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { stocksData } from '@/data/stocks';
+import { useLivePrices } from '@/hooks/useStockApi';
 
 interface LeaderboardProfile {
   id: string;
@@ -23,8 +24,11 @@ interface LeaderboardEntry {
 }
 
 export function useLeaderboard() {
+  // Live Alpaca quotes, so rankings are based on real prices
+  const { quotes } = useLivePrices();
+
   return useQuery({
-    queryKey: ['leaderboard'],
+    queryKey: ['leaderboard', quotes.length > 0 ? 'live' : 'pending'],
     queryFn: async (): Promise<LeaderboardEntry[]> => {
       // Fetch all profiles
       const { data: profiles, error: profilesError } = await supabase

@@ -1,4 +1,4 @@
-import { useBatchStockQuotes } from '@/hooks/useStockApi';
+import { useLivePrices, type LiveQuote } from '@/hooks/useStockApi';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -9,8 +9,11 @@ const TICKER_SYMBOLS = [
 ];
 
 const StockTicker = () => {
-  const { data, isLoading } = useBatchStockQuotes(TICKER_SYMBOLS);
-  const quotes = data?.quotes || [];
+  const { quotes: liveQuotes, isLoading } = useLivePrices();
+  const byTicker = new Map(liveQuotes.map(q => [q.ticker, q]));
+  const quotes: LiveQuote[] = TICKER_SYMBOLS
+    .map(t => byTicker.get(t))
+    .filter((q): q is LiveQuote => !!q);
 
   if (isLoading || quotes.length === 0) {
     return (
