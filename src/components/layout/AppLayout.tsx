@@ -18,7 +18,7 @@ import {
   Zap,
   Menu,
   Settings,
-  Target
+  Target,
   Medal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
