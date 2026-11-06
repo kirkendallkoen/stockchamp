@@ -72,8 +72,8 @@ const Dashboard = () => {
               </p>
             </div>
           </div>
-          <GlassCard className="hidden sm:flex items-center gap-3 px-4 py-2">
-            <LiveIndicator label="MARKET OPEN" />
+          <GlassCard className="flex items-center gap-3 px-4 py-2 self-start">
+            <LiveIndicator />
             <div className="w-px h-6 bg-border" />
             <span className="text-xs text-muted-foreground">
               {lastUpdate.toLocaleTimeString()}
