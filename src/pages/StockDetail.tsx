@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useParams, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useProfile, useUpdateCashBalance } from '@/hooks/useProfile';
-import { useHoldings, useUpsertHolding, useDeleteHolding } from '@/hooks/useHoldings';
-import { useAddTransaction } from '@/hooks/useTransactions';
+import { useProfile } from '@/hooks/useProfile';
+import { useTrade } from '@/hooks/useTrade';
+import { useHoldings } from '@/hooks/useHoldings';
 import { useWatchlist, useAddToWatchlist, useRemoveFromWatchlist } from '@/hooks/useWatchlist';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,10 +25,7 @@ const StockDetail = () => {
   const { data: watchlist } = useWatchlist();
   const { data: liveQuote } = useStockQuote(ticker);
   const { data: history } = useStockHistory(ticker, '1M');
-  const updateCashBalance = useUpdateCashBalance();
-  const upsertHolding = useUpsertHolding();
-  const deleteHolding = useDeleteHolding();
-  const addTransaction = useAddTransaction();
+  const trade = useTrade();
   const addToWatchlist = useAddToWatchlist();
   const removeFromWatchlist = useRemoveFromWatchlist();
 
@@ -102,77 +99,15 @@ const StockDetail = () => {
   };
 
   const handleTrade = async () => {
-    if (tradeType === 'buy') {
-      if (totalCost > cashBalance) {
-        toast.error('Insufficient funds!');
-        return;
-      }
-
-      try {
-        const newBalance = cashBalance - totalCost;
-        const newQuantity = (currentHolding?.quantity || 0) + quantity;
-        const newAverageCost = currentHolding
-          ? ((Number(currentHolding.average_cost) * currentHolding.quantity) + totalCost) / newQuantity
-          : stock.price;
-
-        await updateCashBalance.mutateAsync(newBalance);
-        await upsertHolding.mutateAsync({
-          ticker: stock.ticker,
-          company_name: stock.name,
-          quantity: newQuantity,
-          average_cost: newAverageCost,
-        });
-        await addTransaction.mutateAsync({
-          ticker: stock.ticker,
-          company_name: stock.name,
-          transaction_type: 'BUY',
-          quantity,
-          price_per_share: stock.price,
-          total_amount: totalCost,
-        });
-
-        toast.success(`Bought ${quantity} shares of ${stock.ticker}! 🎉`);
-        setQuantity(1);
-      } catch (error) {
-        toast.error('Transaction failed. Please try again.');
-      }
-    } else {
-      if (quantity > maxSellQuantity) {
-        toast.error("You don't have enough shares!");
-        return;
-      }
-
-      try {
-        const newBalance = cashBalance + totalCost;
-        const newQuantity = (currentHolding?.quantity || 0) - quantity;
-
-        await updateCashBalance.mutateAsync(newBalance);
-        
-        if (newQuantity === 0) {
-          await deleteHolding.mutateAsync(stock.ticker);
-        } else {
-          await upsertHolding.mutateAsync({
-            ticker: stock.ticker,
-            company_name: stock.name,
-            quantity: newQuantity,
-            average_cost: currentHolding?.average_cost || stock.price,
-          });
-        }
-
-        await addTransaction.mutateAsync({
-          ticker: stock.ticker,
-          company_name: stock.name,
-          transaction_type: 'SELL',
-          quantity,
-          price_per_share: stock.price,
-          total_amount: totalCost,
-        });
-
-        toast.success(`Sold ${quantity} shares of ${stock.ticker}! 💰`);
-        setQuantity(1);
-      } catch (error) {
-        toast.error('Transaction failed. Please try again.');
-      }
+    const side = tradeType === 'buy' ? 'BUY' : 'SELL';
+    if (side === 'BUY' && totalCost > cashBalance) { toast.error('Insufficient funds!'); return; }
+    if (side === 'SELL' && quantity > maxSellQuantity) { toast.error("You don't have enough shares!"); return; }
+    try {
+      const r = await trade.mutateAsync({ action: 'stock', ticker: stock.ticker, company: stock.name, qty: quantity, side });
+      toast.success(`${side === 'BUY' ? 'Bought' : 'Sold'} ${quantity} shares of ${stock.ticker} at $${r.price?.toFixed(2)}`);
+      setQuantity(1);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Transaction failed. Please try again.');
     }
   };
 

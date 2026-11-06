@@ -20,8 +20,6 @@ export function useTrade() {
       }
       return data as { cash: number; price?: number; premium?: number; value?: number };
     },
-    onSuccess: () => {
-      for (const k of ['profile', 'holdings', 'transactions', 'options', 'league', 'leagues', 'my-xp', 'xp-rankings']) qc.invalidateQueries({ queryKey: [k] });
-    },
+    onSuccess: () => qc.invalidateQueries(),
   });
 }

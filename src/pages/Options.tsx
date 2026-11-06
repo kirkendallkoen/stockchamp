@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useProfile, useUpdateCashBalance } from '@/hooks/useProfile';
-import { useOptions, useBuyOption, useSellOption, useExerciseOption, Option } from '@/hooks/useOptions';
-import { useHoldings, useUpsertHolding } from '@/hooks/useHoldings';
+import { useProfile } from '@/hooks/useProfile';
+import { useTrade } from '@/hooks/useTrade';
+import { useOptions, Option } from '@/hooks/useOptions';
+import { useHoldings } from '@/hooks/useHoldings';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,11 +25,7 @@ const Options = () => {
   const { data: profile } = useProfile();
   const { data: options, isLoading } = useOptions();
   const { data: holdings } = useHoldings();
-  const buyOption = useBuyOption();
-  const sellOption = useSellOption();
-  const exerciseOption = useExerciseOption();
-  const updateCashBalance = useUpdateCashBalance();
-  const upsertHolding = useUpsertHolding();
+  const trade = useTrade();
 
   const [selectedTicker, setSelectedTicker] = useState('AAPL');
   const [optionType, setOptionType] = useState<'CALL' | 'PUT'>('CALL');
@@ -125,24 +122,11 @@ const Options = () => {
     }
 
     try {
-      const expirationDate = getExpirationDate();
-      
-      await updateCashBalance.mutateAsync(cashBalance - totalCost);
-      await buyOption.mutateAsync({
-        ticker: stock.ticker,
-        company_name: stock.name,
-        option_type: optionType,
-        strike_price: strikePrice,
-        premium: premium,
-        quantity: quantity,
-        expiration_date: expirationDate.toISOString(),
-        purchase_price: totalCost,
-      });
-
-      toast.success(`Bought ${quantity} ${stock.ticker} ${optionType} option(s)! 🎉`);
+      await trade.mutateAsync({ action: 'option_buy', ticker: stock.ticker, company: stock.name, type: optionType, strikeOffset, period: expirationPeriod, qty: quantity });
+      toast.success(`Bought ${quantity} ${stock.ticker} ${optionType} option(s)!`);
       setQuantity(1);
     } catch (error) {
-      toast.error('Failed to buy option');
+      toast.error(error instanceof Error ? error.message : 'Failed to buy option');
     }
   };
 
@@ -160,11 +144,10 @@ const Options = () => {
       // For calls, you'd buy shares at strike price
       // For puts, you'd sell shares at strike price
       // Simplified: just give user the profit value
-      await updateCashBalance.mutateAsync(cashBalance + currentValue);
-      await exerciseOption.mutateAsync(option.id);
-      toast.success(`Exercised option for ${formatCurrency(currentValue)} profit! 💰`);
+      const r = await trade.mutateAsync({ action: 'option_exercise', id: option.id });
+      toast.success(`Exercised option for ${formatCurrency(r.value ?? currentValue)} profit!`);
     } catch (error) {
-      toast.error('Failed to exercise option');
+      toast.error(error instanceof Error ? error.message : 'Failed to exercise option');
     }
   };
 
@@ -175,11 +158,10 @@ const Options = () => {
     const sellPrice = currentValue + timeValue * option.quantity * 100;
 
     try {
-      await updateCashBalance.mutateAsync(cashBalance + sellPrice);
-      await sellOption.mutateAsync({ id: option.id, sold_price: sellPrice });
-      toast.success(`Sold option for ${formatCurrency(sellPrice)}! 💵`);
+      const r = await trade.mutateAsync({ action: 'option_sell', id: option.id });
+      toast.success(`Sold option for ${formatCurrency(r.value ?? sellPrice)}!`);
     } catch (error) {
-      toast.error('Failed to sell option');
+      toast.error(error instanceof Error ? error.message : 'Failed to sell option');
     }
   };
 
