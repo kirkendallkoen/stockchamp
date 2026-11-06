@@ -33,7 +33,7 @@ const navItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/stocks', label: 'Discover', icon: Search },
   { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
-  { path: '/options', label: 'Options', icon: Target },
+  { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/watchlist', label: 'Watchlist', icon: Star },
   { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { path: '/history', label: 'History', icon: History },
@@ -44,7 +44,7 @@ const navItems = [
 const mobileNavItems = [
   { path: '/', label: 'Home', icon: LayoutDashboard },
   { path: '/stocks', label: 'Stocks', icon: Search },
-  { path: '/options', label: 'Options', icon: Target },
+  { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/leaderboard', label: 'Rank', icon: Trophy },
   { path: '/profile', label: 'Profile', icon: Settings },
 ];
