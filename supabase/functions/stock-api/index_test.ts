@@ -112,3 +112,18 @@ Deno.test("historyWindow asks for a real date span, not just today", () => {
   assert(day.start > year.start);
   assert(day.start < year.end);
 });
+
+import { matchesCategory as _mc, newsUrl as _nu, normalizeNews as _nn } from "./quotes.ts";
+Deno.test("news: url targets Alpaca news with symbols and page token", () => {
+  const u = new URL(_nu({ symbols: ["AAPL"], limit: 50, pageToken: "abc" }));
+  if (u.host !== "data.alpaca.markets" || u.pathname !== "/v1beta1/news") throw new Error(u.toString());
+  if (u.searchParams.get("symbols") !== "AAPL" || u.searchParams.get("page_token") !== "abc") throw new Error("params");
+});
+Deno.test("news: categories by keyword and symbols", () => {
+  const { articles } = _nn({ news: [
+    { id: 1, headline: "Apple beats Q3 earnings", summary: "", symbols: ["AAPL"], url: "u", created_at: "t" },
+    { id: 2, headline: "Fed holds interest rates", summary: "", symbols: [], url: "u", created_at: "t" },
+  ] });
+  if (!_mc(articles[0], "earnings") || _mc(articles[1], "earnings")) throw new Error("earnings");
+  if (!_mc(articles[1], "economic") || _mc(articles[1], "company")) throw new Error("economic/company");
+});
