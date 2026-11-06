@@ -249,7 +249,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all min-w-[60px]',
+                  'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
                   isActive
                     ? 'text-primary'
                     : 'text-muted-foreground'
@@ -261,7 +261,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 )}>
                   <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
                 </div>
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center truncate max-w-full">{item.label === 'Puts & Calls' ? 'Options' : item.label}</span>
               </Link>
             );
           })}
