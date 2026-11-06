@@ -9,6 +9,7 @@ import {
   HISTORY_RANGES,
   HISTORY_RANGE_NAMES,
   isHistoryRange,
+  historyWindow,
   marketDataUrl,
   parseSymbols,
   snapshotToQuote,
@@ -185,6 +186,7 @@ serve(async (req) => {
       }
       const range: HistoryRange = isHistoryRange(rangeParam) ? rangeParam : "1M";
       const { timeframe, limit } = HISTORY_RANGES[range];
+      const { start, end } = historyWindow(range);
 
       const cacheKey = `history_${symbols[0]}_${range}`;
       let bars = cacheGet<unknown[]>(cacheKey) as ReturnType<typeof barsToHistory> | null;
@@ -194,6 +196,8 @@ serve(async (req) => {
           timeframe,
           feed: MARKET_DATA_FEED,
           limit,
+          start,
+          end,
         });
         const payload = await alpacaJson(barsUrl, keyId, secret);
         bars = barsToHistory(payload);

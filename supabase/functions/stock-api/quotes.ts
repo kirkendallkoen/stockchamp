@@ -35,12 +35,14 @@ export interface HistoryPoint {
   volume: number;
 }
 
+// `days` is how far back to ask Alpaca for: its bars endpoint only covers the
+// current day unless an explicit window is given.
 export const HISTORY_RANGES = {
-  "1D": { timeframe: "5Minute", limit: 78 },
-  "1W": { timeframe: "1Hour", limit: 40 },
-  "1M": { timeframe: "1Day", limit: 30 },
-  "3M": { timeframe: "1Day", limit: 66 },
-  "1Y": { timeframe: "1Week", limit: 52 },
+  "1D": { timeframe: "5Minute", limit: 78, days: 3 },
+  "1W": { timeframe: "1Hour", limit: 40, days: 12 },
+  "1M": { timeframe: "1Day", limit: 30, days: 45 },
+  "3M": { timeframe: "1Day", limit: 66, days: 110 },
+  "1Y": { timeframe: "1Week", limit: 52, days: 400 },
 } as const;
 
 export type HistoryRange = keyof typeof HISTORY_RANGES;
@@ -49,6 +51,14 @@ export const HISTORY_RANGE_NAMES = Object.keys(HISTORY_RANGES) as HistoryRange[]
 
 export function isHistoryRange(value: string | null | undefined): value is HistoryRange {
   return !!value && Object.prototype.hasOwnProperty.call(HISTORY_RANGES, value);
+}
+
+// The date span to request for a chart range, as RFC3339 UTC strings.
+export function historyWindow(range: HistoryRange, now = new Date()): { start: string; end: string } {
+  const { days } = HISTORY_RANGES[range];
+  const end = `${now.toISOString().split(".")[0]}Z`;
+  const start = `${new Date(now.getTime() - days * 86_400_000).toISOString().split(".")[0]}Z`;
+  return { start, end };
 }
 
 function finite(value: unknown): number | undefined {

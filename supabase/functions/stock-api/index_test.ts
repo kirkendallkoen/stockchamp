@@ -1,7 +1,8 @@
-import { assertEquals, assertThrows } from "https://deno.land/std@0.168.0/testing/asserts.ts";
+import { assertEquals, assertThrows, assert } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
   MARKET_DATA_FEED,
   barsToHistory,
+  historyWindow,
   isHistoryRange,
   marketDataUrl,
   parseSymbols,
@@ -95,4 +96,19 @@ Deno.test("isHistoryRange only accepts the ranges the function supports", () => 
   assertEquals(isHistoryRange("1M"), true);
   assertEquals(isHistoryRange("5Y"), false);
   assertEquals(isHistoryRange(null), false);
+});
+
+Deno.test("historyWindow asks for a real date span, not just today", () => {
+  const now = new Date("2026-11-05T20:00:00Z");
+
+  assertEquals(historyWindow("1M", now), {
+    start: "2026-09-21T20:00:00Z",
+    end: "2026-11-05T20:00:00Z",
+  });
+
+  // Longer ranges must reach further back.
+  const day = historyWindow("1D", now);
+  const year = historyWindow("1Y", now);
+  assert(day.start > year.start);
+  assert(day.start < year.end);
 });
