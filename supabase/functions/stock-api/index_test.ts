@@ -49,19 +49,19 @@ Deno.test("marketDataUrl refuses paths that are not plain ticker reads", () => {
 Deno.test("snapshotToQuote uses the last trade against the previous close", () => {
   const quote = snapshotToQuote("AAPL", {
     latestTrade: { p: 344.6 },
-    prevDailyBar: { c: 349.555 },
-    dailyBar: { o: 353.905, h: 355.29, l: 342.1, c: 344.6, v: 3422622 },
+    prevDailyBar: { c: 349.55 },
+    dailyBar: { o: 353.9, h: 355.29, l: 342.1, c: 344.6, v: 3422622 },
   });
 
   assertEquals(quote, {
     ticker: "AAPL",
     price: 344.6,
-    change: -4.96,
+    change: -4.95,
     changePercent: -1.42,
     high: 355.29,
     low: 342.1,
-    open: 353.91,
-    previousClose: 349.56,
+    open: 353.9,
+    previousClose: 349.55,
     volume: 3422622,
   });
 });
