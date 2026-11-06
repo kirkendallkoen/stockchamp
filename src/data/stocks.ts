@@ -61,7 +61,7 @@ const baseStocksData: Record<string, StockData> = {
   'MS': { ticker: 'MS', name: 'Morgan Stanley', price: 92.30, change: 1.15, changePercent: 1.26, high: 94.20, low: 90.80, volume: '8.2M', marketCap: '150B', sector: 'Financial' },
   'AXP': { ticker: 'AXP', name: 'American Express', price: 215.40, change: 2.30, changePercent: 1.08, high: 218.50, low: 212.30, volume: '3.8M', marketCap: '158B', sector: 'Financial' },
   'PYPL': { ticker: 'PYPL', name: 'PayPal Holdings', price: 62.80, change: -0.95, changePercent: -1.49, high: 64.50, low: 61.90, volume: '12.5M', marketCap: '68B', sector: 'Financial' },
-  'SQ': { ticker: 'SQ', name: 'Block Inc.', price: 78.45, change: 1.85, changePercent: 2.41, high: 80.20, low: 76.30, volume: '9.8M', marketCap: '48B', sector: 'Financial' },
+  'XYZ': { ticker: 'XYZ', name: 'Block Inc.', price: 78.45, change: 1.85, changePercent: 2.41, high: 80.20, low: 76.30, volume: '9.8M', marketCap: '48B', sector: 'Financial' },
 
   // Healthcare & Pharma
   'JNJ': { ticker: 'JNJ', name: 'Johnson & Johnson', price: 158.90, change: 0.75, changePercent: 0.47, high: 160.50, low: 157.30, volume: '6.5M', marketCap: '383B', sector: 'Healthcare' },
@@ -101,8 +101,6 @@ const baseStocksData: Record<string, StockData> = {
   'TMUS': { ticker: 'TMUS', name: 'T-Mobile US Inc.', price: 168.45, change: 1.80, changePercent: 1.08, high: 170.50, low: 165.80, volume: '4.5M', marketCap: '198B', sector: 'Telecom' },
 
   // Gaming
-  'ATVI': { ticker: 'ATVI', name: 'Activision Blizzard', price: 94.20, change: 0.45, changePercent: 0.48, high: 95.50, low: 93.50, volume: '5.8M', marketCap: '74B', sector: 'Gaming' },
-  'EA': { ticker: 'EA', name: 'Electronic Arts', price: 138.50, change: 1.25, changePercent: 0.91, high: 140.20, low: 136.80, volume: '2.8M', marketCap: '38B', sector: 'Gaming' },
   'TTWO': { ticker: 'TTWO', name: 'Take-Two Interactive', price: 158.30, change: -1.85, changePercent: -1.15, high: 162.50, low: 156.80, volume: '1.8M', marketCap: '28B', sector: 'Gaming' },
   'RBLX': { ticker: 'RBLX', name: 'Roblox Corporation', price: 42.65, change: 0.95, changePercent: 2.28, high: 44.20, low: 41.30, volume: '12.5M', marketCap: '26B', sector: 'Gaming' },
 
