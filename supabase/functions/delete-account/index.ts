@@ -7,6 +7,15 @@ const cors = {
 
 // Permanently deletes the signed-in user's account and all their simulator data.
 Deno.serve(async (req) => {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error(e);
+    return new Response(JSON.stringify({ error: "Unexpected error" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, s = 200) =>
     new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -18,7 +27,7 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: auth } },
   });
-  const { data, error } = await userClient.auth.getClaims(auth.replace("Bearer ", ""));
+  const { data, error } = await userClient.auth.getClaims(auth.replace("Bearer ", "")).catch((e) => ({ data: null, error: e }));
   const userId = data?.claims?.sub;
   if (error || !userId) return json({ error: "Unauthorized" }, 401);
 
@@ -33,4 +42,4 @@ Deno.serve(async (req) => {
   const { error: delErr } = await admin.auth.admin.deleteUser(userId);
   if (delErr) return json({ error: "Failed to delete account" }, 500);
   return json({ success: true });
-});
+}
