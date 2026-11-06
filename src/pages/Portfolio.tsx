@@ -6,12 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Briefcase, ExternalLink, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { usePriceSimulation } from '@/hooks/usePriceSimulation';
+import { useLivePrices } from '@/hooks/useStockApi';
 
 const Portfolio = () => {
   const { user, loading: authLoading } = useAuth();
   const { data: holdings, isLoading: holdingsLoading } = useHoldings();
-  const { prices, lastUpdate, refreshPrices } = usePriceSimulation({ interval: 5000 });
+  const { prices, lastUpdate, refreshPrices } = useLivePrices();
 
   if (authLoading) {
     return (

@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Search, TrendingUp, TrendingDown, Star, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAllStocks } from '@/data/stocks';
-import { usePriceSimulation } from '@/hooks/usePriceSimulation';
+import { useLivePrices } from '@/hooks/useStockApi';
 
 const Stocks = () => {
   const { user, loading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const { prices, lastUpdate, refreshPrices } = usePriceSimulation({ interval: 5000 });
+  const { lastUpdate, refreshPrices } = useLivePrices();
   
   const allStocks = getAllStocks();
 

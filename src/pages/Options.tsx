@@ -15,6 +15,7 @@ import { TrendingUp, TrendingDown, Clock, DollarSign, Target, Calendar, ArrowUpC
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { stocksData } from '@/data/stocks';
+import { useLivePrices } from '@/hooks/useStockApi';
 import { format, addDays, addWeeks, addMonths, isPast } from 'date-fns';
 
 const Options = () => {
@@ -33,6 +34,9 @@ const Options = () => {
   const [quantity, setQuantity] = useState(1);
   const [expirationPeriod, setExpirationPeriod] = useState('1w');
   const [strikeOffset, setStrikeOffset] = useState(0);
+
+  // Real Alpaca prices keep option strikes and values honest
+  useLivePrices();
 
   if (authLoading) {
     return (

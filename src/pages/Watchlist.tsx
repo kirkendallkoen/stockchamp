@@ -8,11 +8,15 @@ import { TrendingUp, TrendingDown, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { stocksData } from '@/data/stocks';
+import { useLivePrices } from '@/hooks/useStockApi';
 
 const Watchlist = () => {
   const { user, loading: authLoading } = useAuth();
   const { data: watchlist, isLoading: watchlistLoading } = useWatchlist();
   const removeFromWatchlist = useRemoveFromWatchlist();
+
+  // Real Alpaca prices for the watchlist
+  useLivePrices();
 
   if (authLoading) {
     return (
