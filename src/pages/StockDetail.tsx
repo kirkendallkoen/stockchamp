@@ -6,6 +6,7 @@ import { useTrade } from '@/hooks/useTrade';
 import { useHoldings } from '@/hooks/useHoldings';
 import { useWatchlist, useAddToWatchlist, useRemoveFromWatchlist } from '@/hooks/useWatchlist';
 import AppLayout from '@/components/layout/AppLayout';
+import CompanyNews from '@/components/news/CompanyNews';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -247,6 +248,8 @@ const StockDetail = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <CompanyNews ticker={stock.ticker} />
           </div>
 
           {/* Trade Panel */}
