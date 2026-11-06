@@ -12,6 +12,10 @@ import Portfolio from "./pages/Portfolio";
 import Watchlist from "./pages/Watchlist";
 import History from "./pages/History";
 import Achievements from "./pages/Achievements";
+import Leagues from "./pages/Leagues";
+import LeagueDetail from "./pages/LeagueDetail";
+import Compete from "./pages/Compete";
+import Friends from "./pages/Friends";
 import Profile from "./pages/Profile";
 import Options from "./pages/Options";
 import Leaderboard from "./pages/Leaderboard";
@@ -38,6 +42,10 @@ const App = () => (
             <Route path="/profile" element={<Profile />} />
             <Route path="/options" element={<Options />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/leagues" element={<Leagues />} />
+            <Route path="/leagues/:id" element={<LeagueDetail />} />
+            <Route path="/compete" element={<Compete />} />
+            <Route path="/friends" element={<Friends />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -7,6 +7,22 @@ import { useHoldings } from '@/hooks/useHoldings';
 import { useProfile } from '@/hooks/useProfile';
 import { Trophy, Lock, CheckCircle2, Star, Flame, Target, Zap, Crown, Award, Gem, Medal, Rocket, TrendingUp, Shield, Heart, Clock, Users, Coins, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+// Saves newly unlocked achievements (each one earns 50 XP once, server-side).
+const AchievementSync = ({ userId, unlocked }: { userId: string; unlocked: { id: string; name: string; description: string }[] }) => {
+  const key = unlocked.map((a) => a.id).join(',');
+  useEffect(() => {
+    if (!unlocked.length) return;
+    supabase.from('achievements').upsert(
+      unlocked.map((a) => ({ user_id: userId, achievement_type: a.id, achievement_name: a.name, description: a.description })),
+      { onConflict: 'user_id,achievement_type', ignoreDuplicates: true },
+    ).then(({ error }) => { if (error) console.error(error); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, key]);
+  return null;
+};
 import { useLivePrices } from '@/hooks/useStockApi';
 import { useOptions } from '@/hooks/useOptions';
 import { useWatchlist } from '@/hooks/useWatchlist';
