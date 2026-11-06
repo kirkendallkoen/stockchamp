@@ -1,4 +1,5 @@
 # Architecture rules
 - All stock views share the Alpaca quote query and catalog metadata; one market-data source prevents divergent trade and valuation prices.
-- Alpaca credentials and HTTP calls stay in a read-only Cloud function; it must never call brokerage order endpoints or mutate application data.- Every virtual trade (stocks, options, league trades) goes through the `trade` Cloud function, which prices it server-side via stock-api and calls service-role-only `srv_*` DB functions; clients cannot write cash, holdings, transactions or options, so prices and balances cannot be faked.
+- Alpaca credentials and HTTP calls stay in a read-only Cloud function; it must never call brokerage order endpoints or mutate application data.
+- Every virtual trade (stocks, options, league trades) goes through the `trade` Cloud function, which prices it server-side via stock-api and calls service-role-only `srv_*` DB functions; clients cannot write cash, holdings, transactions or options, so prices and balances cannot be faked.
 - League joins, XP awards, rankings and trophies go through security-definer database functions/triggers; clients can only read those tables so cash and XP can't be edited directly.
