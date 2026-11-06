@@ -8,6 +8,13 @@
       "when": 1794005395238,
       "tag": "0000_leagues_xp_friends_trophies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794005912069,
+      "tag": "0001_server_priced_trades",
+      "breakpoints": true
     }
   ]
 }
