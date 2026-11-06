@@ -524,6 +524,7 @@ const Achievements = () => {
 
   return (
     <AppLayout>
+      <AchievementSync userId={user.id} unlocked={achievementDefinitions.filter(a => a.check(stats))} />
       <div className="space-y-8">
         {/* Header */}
         <div>
