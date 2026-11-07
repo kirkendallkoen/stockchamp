@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { ArrowLeft, MessageSquare, Send, Trash2, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { useConversation, useInbox } from '@/hooks/useSocial';
+import { supabase } from '@/integrations/supabase/client';
+import AppLayout from '@/components/layout/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+
+const Messages = () => {
+  const { user, loading } = useAuth();
+  const { userId } = useParams();
+  const validId = userId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ? userId : undefined;
+  const { data: inbox = [], isLoading: inboxLoading, isError: inboxError } = useInbox();
+  const conversation = useConversation(validId);
+  const qc = useQueryClient();
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+  const person = useQuery({
+    queryKey: ['message-person', validId], enabled: !!validId && !!user,
+    queryFn: async () => {
+      if (!validId) return null;
+      const { data, error } = await supabase.from('profiles').select('username, avatar_url').eq('user_id', validId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => { setText(''); }, [validId]);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [conversation.data?.length]);
+  if (loading) return null;
+  if (!user) return <Navigate to="/auth" replace />;
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['direct-messages'] });
+    qc.invalidateQueries({ queryKey: ['message-inbox'] });
+  };
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validId || !text.trim() || sending) return;
+    setSending(true);
+    try {
+      const { error } = await supabase.from('direct_messages').insert({ sender_id: user.id, recipient_id: validId, body: text.trim() });
+      if (error) throw error;
+      setText(''); refresh();
+    } catch { toast.error('Could not send your message. Please try again.'); }
+    finally { setSending(false); }
+  };
+  const remove = async (id: string) => {
+    if (!window.confirm('Delete this message for both people?')) return;
+    const { error } = await supabase.from('direct_messages').delete().eq('id', id).eq('sender_id', user.id);
+    if (error) toast.error('Could not delete message'); else refresh();
+  };
+
+  return <AppLayout>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl md:text-3xl font-bold">Messages</h1>
+        <Button variant="outline" asChild><Link to="/friends"><UserPlus />Find people</Link></Button>
+      </div>
+      <div className="grid md:grid-cols-[260px_minmax(0,1fr)] gap-6">
+        <aside className={cn('min-w-0 md:block', validId && 'hidden')}>
+          <h2 className="text-sm font-medium text-muted-foreground mb-3">Conversations</h2>
+          {inboxLoading && <p className="text-sm text-muted-foreground">Loading conversations…</p>}
+          {inboxError && <p role="alert" className="text-sm text-destructive">Could not load conversations.</p>}
+          {!inboxLoading && !inboxError && !inbox.length && <p className="text-sm text-muted-foreground">No conversations yet.</p>}
+          <div className="space-y-1">{inbox.map(p => <Link key={p.other_id} to={`/messages/${p.other_id}`} className={cn('flex gap-3 p-3 rounded-md min-w-0', validId === p.other_id ? 'bg-secondary' : 'hover:bg-secondary/50')}>
+            <Avatar className="h-9 w-9 shrink-0"><AvatarImage src={p.avatar_url || undefined} /><AvatarFallback>{(p.username || 'T').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+            <div className="min-w-0"><p className="font-medium truncate">{p.username || 'Trader'}</p><p className="text-xs text-muted-foreground truncate">{p.sender_id === user.id ? 'You: ' : ''}{p.body}</p></div>
+          </Link>)}</div>
+        </aside>
+        <section className="min-w-0">
+          {!userId ? <div className="py-20 text-center text-muted-foreground"><MessageSquare className="h-8 w-8 mx-auto mb-3" /><p>Select a conversation</p></div> :
+            !validId || validId === user.id || (!person.isLoading && !person.data) ? <p role="alert">This player is unavailable.</p> : <>
+              <div className="flex items-center gap-3 border-b border-border pb-3">
+                <Button variant="ghost" size="icon" asChild><Link to="/messages" aria-label="Back to conversations"><ArrowLeft /></Link></Button>
+                <Avatar className="h-9 w-9"><AvatarImage src={person.data?.avatar_url || undefined} /><AvatarFallback>{(person.data?.username || 'T').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+                <h2 className="font-semibold truncate">{person.data?.username || 'Trader'}</h2>
+              </div>
+              <div className="h-[45vh] min-h-48 max-h-[600px] overflow-y-auto space-y-4 py-4" aria-live="polite">
+                {conversation.isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
+                {conversation.isError && <p role="alert" className="text-destructive">Could not load messages. <Button variant="link" onClick={() => conversation.refetch()}>Try again</Button></p>}
+                {!conversation.isLoading && !conversation.isError && !conversation.data?.length && <p className="text-sm text-muted-foreground">No messages yet.</p>}
+                {conversation.data?.map(m => <div key={m.id} className={cn('flex flex-col max-w-[85%]', m.sender_id === user.id ? 'ml-auto items-end' : 'items-start')}>
+                  <p className={cn('rounded-md px-3 py-2 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]', m.sender_id === user.id ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>{m.body}</p>
+                  <div className="flex items-center gap-2 mt-1"><time dateTime={m.created_at} title={format(new Date(m.created_at), 'PPpp')} className="text-[11px] text-muted-foreground">{format(new Date(m.created_at), 'MMM d, h:mm a')}</time>
+                    {m.sender_id === user.id && <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" aria-label="Delete message" title="Delete message" onClick={() => remove(m.id)}><Trash2 className="h-3 w-3" /></Button>}
+                  </div>
+                </div>)}<div ref={bottom} />
+              </div>
+              <form onSubmit={send} className="flex items-end gap-2 border-t border-border pt-3">
+                <Textarea aria-label="Message" placeholder="Write a message…" value={text} onChange={e => setText(e.target.value)} maxLength={2000} className="min-h-20 max-h-40 resize-none" disabled={sending} />
+                <Button type="submit" size="icon" aria-label="Send message" title="Send message" disabled={sending || !text.trim() || !person.data || conversation.isError}><Send /></Button>
+              </form>
+            </>}
+        </section>
+      </div>
+    </div>
+  </AppLayout>;
+};
+export default Messages;
