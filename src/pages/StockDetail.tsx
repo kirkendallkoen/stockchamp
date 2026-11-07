@@ -108,12 +108,15 @@ const StockDetail = () => {
 
   const handleTrade = async () => {
     const side = tradeType === 'buy' ? 'BUY' : 'SELL';
-    if (side === 'BUY' && totalCost > cashBalance) { toast.error('Insufficient funds!'); return; }
-    if (side === 'SELL' && quantity > maxSellQuantity) { toast.error("You don't have enough shares!"); return; }
+    const shares = side === 'BUY' ? buyShares : sellShares;
+    if (shares < 1) { toast.error(tradeMode === 'dollars' ? 'That amount buys less than one share!' : 'Enter at least 1 share!'); return; }
+    if (side === 'BUY' && buyCost > cashBalance) { toast.error('Insufficient funds!'); return; }
+    if (side === 'SELL' && shares > maxSellQuantity) { toast.error("You don't have enough shares!"); return; }
     try {
-      const r = await trade.mutateAsync({ action: 'stock', ticker: stock.ticker, company: stock.name, qty: quantity, side });
-      toast.success(`${side === 'BUY' ? 'Bought' : 'Sold'} ${quantity} shares of ${stock.ticker} at $${r.price?.toFixed(2)}`);
+      const r = await trade.mutateAsync({ action: 'stock', ticker: stock.ticker, company: stock.name, qty: shares, side });
+      toast.success(`${side === 'BUY' ? 'Bought' : 'Sold'} ${shares} shares of ${stock.ticker} at $${r.price?.toFixed(2)}`);
       setQuantity(1);
+      setDollarAmount(100);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Transaction failed. Please try again.');
     }
