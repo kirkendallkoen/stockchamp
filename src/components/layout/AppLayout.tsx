@@ -189,11 +189,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <div className="min-h-screen bg-background flex flex-col overflow-x-hidden w-full max-w-full">
       {/* Header (all screen sizes) */}
-      <header className="sticky top-0 z-30 glass-strong border-b border-border/50">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur-xl border-b border-border">
+        <div className="mx-auto max-w-7xl flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
           <Link to="/" className="flex items-center gap-2 shrink-0">
-            <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center shadow-md">
-              <TrendingUp className="w-4 h-4 text-primary-foreground" />
+            <div className="w-8 h-8 bg-primary/10 border border-primary/25 rounded-md flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-primary" />
             </div>
             <span className="text-lg font-bold gradient-text">StockSim</span>
           </Link>
@@ -201,13 +201,13 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="text-right min-w-0">
               <p className="text-xs text-muted-foreground">Balance</p>
-              <p className="text-sm font-bold font-mono truncate">
+              <p className="text-sm font-medium font-mono truncate">
                 {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
               </p>
             </div>
 
             <Link to="/profile" className="shrink-0">
-              <Avatar className="h-9 w-9 border-2 border-primary/20">
+              <Avatar className="h-9 w-9 border border-border">
                 <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
                 <AvatarFallback className="bg-primary/10 text-primary text-sm">
                   {getInitials()}
@@ -245,27 +245,28 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Main Content */}
       <main className="flex-1 w-full min-w-0 overflow-x-hidden pb-28">
-        <div className="p-4 lg:p-8 w-full min-w-0">{children}</div>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 lg:py-9 w-full min-w-0">{children}</div>
       </main>
 
       {/* Bottom Navigation (all screen sizes) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
-        <div className="mx-auto max-w-4xl flex justify-around items-start py-2 px-1">
+      <nav aria-label="Main navigation" className="fixed bottom-0 left-0 right-0 z-30 bg-card/95 backdrop-blur-xl border-t border-border safe-area-pb">
+        <div className="mx-auto max-w-4xl grid grid-cols-8 items-stretch py-1 px-1 sm:px-3">
           {bottomNavItems.map((item) => {
             const isActive = isItemActive(item, location.pathname);
             return (
               <Link
                 key={item.path}
                 to={item.path}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
-                  isActive ? 'text-primary' : 'text-muted-foreground'
+                  'relative flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 border-t-2 transition-colors',
+                  isActive ? 'text-primary border-primary' : 'text-muted-foreground border-transparent hover:text-foreground'
                 )}
               >
-                <div className={cn('p-1.5 rounded-lg transition-all', isActive && 'bg-primary/10')}>
-                  <item.icon className={cn('w-5 h-5', isActive && 'animate-bounce-gentle')} />
+                <div className="p-1.5">
+                  <item.icon className="w-5 h-5" strokeWidth={1.6} />
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
+                <span className="text-[9px] sm:text-[11px] font-medium leading-tight text-center max-w-full min-h-7">
                   {item.label}
                 </span>
               </Link>
@@ -278,15 +279,15 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             aria-label={unreadCount ? `More, ${unreadCount} unread messages` : 'More'}
             onClick={() => setMenuOpen(true)}
             className={cn(
-              'relative h-auto flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
+              'relative h-auto min-w-0 flex flex-col items-center gap-1 px-0.5 py-2 rounded-none border-t-2 border-transparent transition-colors',
               menuOpen ? 'text-primary' : 'text-muted-foreground'
             )}
           >
-            <div className={cn('p-1.5 rounded-lg transition-all', menuOpen && 'bg-primary/10')}>
-              <Menu className="w-5 h-5" />
+            <div className="p-1.5">
+              <Menu className="w-5 h-5" strokeWidth={1.6} />
               {unreadCount > 0 && <span className="absolute top-0 right-0 rounded-full bg-primary text-primary-foreground px-1 text-[9px] leading-4">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </div>
-            <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
+            <span className="text-[9px] sm:text-[11px] font-medium leading-tight text-center max-w-full min-h-7">
               More
             </span>
           </Button>

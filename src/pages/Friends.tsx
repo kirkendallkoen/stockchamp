@@ -6,16 +6,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useFriends, useSearchPlayers, useFriendActions } from '@/hooks/useCompete';
 import { useFollows, useFollowAction } from '@/hooks/useSocial';
 import AppLayout from '@/components/layout/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const Person = ({ name, avatar, children }: { name: string; avatar: string | null; children: React.ReactNode }) => (
-  <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-border min-w-0">
-    <Avatar className="w-9 h-9"><AvatarImage src={avatar || undefined} /><AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
-    <span className="flex-1 min-w-0 truncate font-medium">{name}</span>
-    {children}
+  <div className="flex flex-wrap items-center gap-3 py-4 border-b border-border/70 min-w-0">
+    <Avatar className="w-10 h-10 border border-border"><AvatarImage src={avatar || undefined} /><AvatarFallback className="bg-secondary text-primary text-sm">{name.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+    <span className="flex-1 min-w-20 truncate font-medium text-sm">{name}</span>
+    <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">{children}</div>
   </div>
 );
 
@@ -51,18 +50,18 @@ const Friends = () => {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
+      <div className="mx-auto max-w-4xl space-y-8">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl md:text-3xl font-bold">Friends</h1>
+          <h1 className="text-2xl md:text-3xl font-semibold">Friends</h1>
           <Button variant="outline" asChild><Link to="/messages"><MessageSquare />Messages</Link></Button>
         </div>
 
-        <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Find players by name</CardTitle></CardHeader>
-          <CardContent className="space-y-2">
+        <section className="space-y-4 border-b border-border pb-8">
+          <h2 className="text-sm font-medium text-muted-foreground">Find players by name</h2>
+          <div className="space-y-2">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Type a name…" className="pl-9" />
+              <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Type a name…" className="pl-10 h-12 bg-card" />
             </div>
             {results?.map((p) => (
               <Person key={p.user_id} name={p.username || 'Trader'} avatar={p.avatar_url}>
@@ -72,8 +71,8 @@ const Friends = () => {
               </Person>
             ))}
             {term.trim().length >= 2 && results?.length === 0 && <p className="text-sm text-muted-foreground">No players found.</p>}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {follows.isError && <p role="alert" className="text-destructive">Could not load followers. <Button variant="link" onClick={() => follows.refetch()}>Try again</Button></p>}
         <section className="space-y-3">
@@ -88,25 +87,25 @@ const Friends = () => {
         </section>
 
         {incoming.length > 0 && (
-          <Card>
-            <CardHeader><CardTitle className="text-lg">Requests</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
+          <section>
+            <h2 className="text-lg font-semibold mb-3">Requests</h2>
+            <div>
               {incoming.map((f) => (
                 <Person key={f.id} name={f.name} avatar={f.avatar_url}>
-                  <Button size="icon" className="h-8 w-8" onClick={() => run(accept.mutateAsync(f.id), `You and ${f.name} are friends`)}><Check className="w-4 h-4" /></Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => run(remove.mutateAsync(f.id), 'Request declined')}><X className="w-4 h-4" /></Button>
+                  <Button size="icon" className="h-8 w-8" aria-label="Accept friend request" title="Accept friend request" onClick={() => run(accept.mutateAsync(f.id), `You and ${f.name} are friends`)}><Check className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Decline friend request" title="Decline friend request" onClick={() => run(remove.mutateAsync(f.id), 'Request declined')}><X className="w-4 h-4" /></Button>
                 </Person>
               ))}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">My friends ({accepted.length})</CardTitle>
-            {outgoing.length > 0 && <CardDescription>{outgoing.length} request{outgoing.length > 1 ? 's' : ''} waiting for a reply</CardDescription>}
-          </CardHeader>
-          <CardContent className="space-y-2">
+        <section>
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">My friends ({accepted.length})</h2>
+            {outgoing.length > 0 && <p className="text-sm text-muted-foreground mt-1">{outgoing.length} request{outgoing.length > 1 ? 's' : ''} waiting for a reply</p>}
+          </div>
+          <div>
             {accepted.length ? accepted.map((f) => (
               <Person key={f.id} name={f.name} avatar={f.avatar_url}>
                 {socialActions(f.other_id)}
@@ -119,8 +118,8 @@ const Friends = () => {
                 <Button size="sm" variant="ghost" onClick={() => run(remove.mutateAsync(f.id), 'Request cancelled')}>Cancel</Button>
               </Person>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </AppLayout>
   );

@@ -4,12 +4,10 @@ import AppLayout from '@/components/layout/AppLayout';
 import PortfolioSummary from '@/components/dashboard/PortfolioSummary';
 import PopularStocks from '@/components/dashboard/PopularStocks';
 import RecentTransactions from '@/components/dashboard/RecentTransactions';
-import { Sparkles, RefreshCw, Rocket, TrendingUp, Zap } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { getAllStocks } from '@/data/stocks';
 import { useLivePrices } from '@/hooks/useStockApi';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import GlassCard from '@/components/decorations/GlassCard';
 import LiveIndicator from '@/components/decorations/LiveIndicator';
 import { useProfile } from '@/hooks/useProfile';
 import TopPerformers from '@/components/dashboard/TopPerformers';
@@ -55,26 +53,15 @@ const Dashboard = () => {
       <div className="space-y-6 lg:space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="relative">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 gradient-primary rounded-md flex items-center justify-center">
-                <Rocket className="w-6 h-6 sm:w-7 sm:h-7 text-primary-foreground" />
-              </div>
-              <div className="absolute -top-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 bg-yellow rounded-full flex items-center justify-center animate-bounce">
-                <Zap className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-foreground" />
-              </div>
-            </div>
+          <div className="min-w-0">
             <div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
-                Welcome back, <span className="gradient-text">{firstName}</span>! 🚀
+              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground mb-2">Portfolio overview</p>
+              <h1 className="text-2xl lg:text-3xl font-semibold break-words">
+                Welcome back, <span className="text-primary">{firstName}</span>
               </h1>
-              <p className="text-sm sm:text-base text-muted-foreground flex items-center gap-2">
-                <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gain" />
-                Here's your portfolio overview
-              </p>
             </div>
           </div>
-          <GlassCard className="flex items-center gap-3 px-4 py-2 self-start">
+          <div className="flex items-center gap-3 self-start sm:self-center text-muted-foreground">
             <LiveIndicator />
             <div className="w-px h-6 bg-border" />
             <span className="text-xs text-muted-foreground">
@@ -83,12 +70,14 @@ const Dashboard = () => {
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Refresh prices"
+              title="Refresh prices"
               onClick={refreshPrices}
               className="h-8 w-8 hover:bg-primary/10"
             >
               <RefreshCw className="h-4 w-4" />
             </Button>
-          </GlassCard>
+          </div>
         </div>
 
         <MarketSession />
