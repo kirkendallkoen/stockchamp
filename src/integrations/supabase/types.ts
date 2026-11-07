@@ -503,6 +503,7 @@ export type Database = {
       }
     }
     Functions: {
+      achievement_xp: { Args: { _type: string }; Returns: number }
       claim_trophies: { Args: never; Returns: undefined }
       create_league: {
         Args: { _description: string; _is_public: boolean; _name: string }
@@ -536,6 +537,10 @@ export type Database = {
         Returns: number
       }
       leave_league: { Args: { _league_id: string }; Returns: undefined }
+      profit_xp: {
+        Args: { _profit: number; _user: string }
+        Returns: undefined
+      }
       srv_league_trade: {
         Args: {
           _company: string

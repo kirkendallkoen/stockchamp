@@ -1,3 +1,4 @@
+import SectionSwitcher, { LEAGUES_COMPETE } from '@/components/layout/SectionSwitcher';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Users, Plus, KeyRound, Globe, Lock, ChevronRight } from 'lucide-react';
@@ -74,6 +75,7 @@ const Leagues = () => {
   return (
     <AppLayout>
       <div className="space-y-6">
+        <SectionSwitcher items={LEAGUES_COMPETE} />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">Trading Leagues</h1>

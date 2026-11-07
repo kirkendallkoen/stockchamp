@@ -1,3 +1,4 @@
+import SectionSwitcher, { LEAGUES_COMPETE } from '@/components/layout/SectionSwitcher';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Trophy, Zap, Users, Globe, Calendar, Crown, Medal, Award, ChevronRight, UserPlus } from 'lucide-react';
@@ -39,6 +40,7 @@ const Compete = () => {
   return (
     <AppLayout>
       <div className="space-y-6">
+        <SectionSwitcher items={LEAGUES_COMPETE} />
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Compete</h1>
           <p className="text-muted-foreground">Earn XP, climb weekly and seasonal rankings, win trophies.</p>

@@ -1,3 +1,4 @@
+import SectionSwitcher, { STOCKS_NEWS } from '@/components/layout/SectionSwitcher';
 import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { formatDistanceToNow, format } from 'date-fns';
@@ -43,6 +44,7 @@ const News = () => {
   return (
     <AppLayout>
       <div className="space-y-5">
+        <SectionSwitcher items={STOCKS_NEWS} />
         <div>
           <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2"><Newspaper className="w-7 h-7 text-primary" /> News Center</h1>
           <p className="text-muted-foreground text-sm">Real financial headlines from the Alpaca news feed. Not investment advice.</p>

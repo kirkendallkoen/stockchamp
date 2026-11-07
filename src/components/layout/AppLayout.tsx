@@ -34,7 +34,7 @@ interface AppLayoutProps {
   children: ReactNode;
 }
 
-const navItems = [
+const navItems: { path: string; label: string; icon: typeof Bot; also?: string[] }[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/stocks', label: 'Discover', icon: Search },
   { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
@@ -53,14 +53,13 @@ const navItems = [
 
 // Mobile bottom nav items (subset for cleaner mobile UX)
 const mobileNavItems = [
-  { path: '/', label: 'Home', icon: LayoutDashboard },
-  { path: '/stocks', label: 'Stocks', icon: Search },
-  { path: '/news', label: 'News', icon: Newspaper },
-  { path: '/options', label: 'Puts & Calls', icon: Target },
-  { path: '/leagues', label: 'Leagues', icon: Users },
-  { path: '/compete', label: 'Compete', icon: Swords },
-  { path: '/achievements', label: 'Badges', icon: Medal },
-  { path: '/profile', label: 'Profile', icon: Settings },
+  { path: '/', label: 'Home', icon: LayoutDashboard, also: [] },
+  { path: '/stocks', label: 'Stocks & News', icon: Search, also: ['/news'] },
+  { path: '/options', label: 'Puts & Calls', icon: Target, also: [] },
+  { path: '/leagues', label: 'Leagues & Compete', icon: Users, also: ['/compete'] },
+  { path: '/coach', label: 'AI Coach', icon: Bot, also: [] },
+  { path: '/achievements', label: 'Badges', icon: Medal, also: [] },
+  { path: '/profile', label: 'Profile', icon: Settings, also: [] },
 ];
 
 const AppLayout = ({ children }: AppLayoutProps) => {
@@ -141,7 +140,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = location.pathname === item.path || item.also?.includes(location.pathname);
           return (
             <Link
               key={item.path}
@@ -240,7 +239,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
         <div className="flex justify-around items-start py-2 px-1">
           {mobileNavItems.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname === item.path || item.also?.includes(location.pathname);
             return (
               <Link
                 key={item.path}
