@@ -31,6 +31,8 @@ const StockDetail = () => {
   const removeFromWatchlist = useRemoveFromWatchlist();
 
   const [quantity, setQuantity] = useState(1);
+  const [dollarAmount, setDollarAmount] = useState(100);
+  const [tradeMode, setTradeMode] = useState<'shares' | 'dollars'>('dollars');
   const [tradeType, setTradeType] = useState<'buy' | 'sell'>('buy');
 
   if (authLoading) {
