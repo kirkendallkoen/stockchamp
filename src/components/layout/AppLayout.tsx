@@ -140,7 +140,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path || item.also?.includes(location.pathname);
+          const isActive = location.pathname === item.path || item.also?.includes(location.pathname) || (item.path === '/coach' && location.pathname.startsWith('/coach/'));
           return (
             <Link
               key={item.path}
@@ -239,7 +239,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
         <div className="flex justify-around items-start py-2 px-1">
           {mobileNavItems.map((item) => {
-            const isActive = location.pathname === item.path || item.also?.includes(location.pathname);
+            const isActive = location.pathname === item.path || item.also?.includes(location.pathname) || (item.path === '/coach' && location.pathname.startsWith('/coach/'));
             return (
               <Link
                 key={item.path}
