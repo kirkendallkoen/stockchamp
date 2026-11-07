@@ -15,6 +15,13 @@
       "when": 1794005912069,
       "tag": "0001_server_priced_trades",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794065392716,
+      "tag": "0002_league_chat",
+      "breakpoints": true
     }
   ]
 }
