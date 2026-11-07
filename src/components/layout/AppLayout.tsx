@@ -265,24 +265,21 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             );
           })}
 
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                className={cn(
-                  'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
-                  menuOpen ? 'text-primary' : 'text-muted-foreground'
-                )}
-              >
-                <div className={cn('p-1.5 rounded-lg transition-all', menuOpen && 'bg-primary/10')}>
-                  <Menu className="w-5 h-5" />
-                </div>
-                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
-                  More
-                </span>
-              </button>
-            </SheetTrigger>
-          </Sheet>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className={cn(
+              'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
+              menuOpen ? 'text-primary' : 'text-muted-foreground'
+            )}
+          >
+            <div className={cn('p-1.5 rounded-lg transition-all', menuOpen && 'bg-primary/10')}>
+              <Menu className="w-5 h-5" />
+            </div>
+            <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
+              More
+            </span>
+          </button>
         </div>
       </nav>
     </div>
