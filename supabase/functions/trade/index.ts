@@ -29,6 +29,16 @@ async function livePrice(auth: string, ticker: string) {
   return { price: Number(q.price), changePercent: Number(q.changePercent) || 0 };
 }
 
+async function marketOpen(auth: string) {
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/stock-api`, {
+    method: "POST",
+    headers: { Authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY")!, "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "clock" }),
+  });
+  if (!r.ok) throw new Error("Market status unavailable");
+  return (await r.json())?.isOpen === true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const auth = req.headers.get("Authorization");
@@ -44,6 +54,8 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   try {
+    // Trades only during real exchange hours (Alpaca clock, server-side).
+    if (!(await marketOpen(auth))) return json({ error: "The market is closed. Trades can only happen during real market hours (9:30am–4:00pm ET on trading days)." }, 403);
     let rpc;
     if (body.action === "stock" || body.action === "league") {
       const { price } = await livePrice(auth, body.ticker);
