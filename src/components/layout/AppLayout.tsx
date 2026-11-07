@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
   Newspaper,
+  Bot,
   LayoutDashboard, 
   Search, 
   Briefcase, 
@@ -40,6 +41,7 @@ const navItems = [
   { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/watchlist', label: 'Watchlist', icon: Star },
   { path: '/news', label: 'News', icon: Newspaper },
+  { path: '/coach', label: 'AI Coach', icon: Bot },
   { path: '/leagues', label: 'Leagues', icon: Users },
   { path: '/compete', label: 'Compete', icon: Swords },
   { path: '/friends', label: 'Friends', icon: UserPlus },

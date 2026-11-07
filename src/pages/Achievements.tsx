@@ -9,8 +9,9 @@ import { Trophy, Lock, CheckCircle2, Star, Flame, Target, Zap, Crown, Award, Gem
 import { cn } from '@/lib/utils';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { achievementDifficulty } from '@/lib/xp';
 
-// Saves newly unlocked achievements (each one earns 50 XP once, server-side).
+// Saves newly unlocked achievements (XP by difficulty, awarded once server-side).
 const AchievementSync = ({ userId, unlocked }: { userId: string; unlocked: { id: string; name: string; description: string }[] }) => {
   const key = unlocked.map((a) => a.id).join(',');
   useEffect(() => {
@@ -598,6 +599,9 @@ const Achievements = () => {
                             <p className="text-muted-foreground text-xs line-clamp-2">
                               {achievement.description}
                             </p>
+                            {(() => { const d = achievementDifficulty(achievement.id); return (
+                              <p className="text-[11px] mt-1 font-mono"><span className="text-primary">{d.label}</span><span className="text-muted-foreground"> · +{d.xp} XP</span></p>
+                            ); })()}
                           </div>
                         </div>
                       </CardContent>

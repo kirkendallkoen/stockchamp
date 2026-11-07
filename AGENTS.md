@@ -4,3 +4,4 @@
 - Every virtual trade (stocks, options, league trades) goes through the `trade` Cloud function, which prices it server-side via stock-api and calls service-role-only `srv_*` DB functions; clients cannot write cash, holdings, transactions or options, so prices and balances cannot be faked.
 - League joins, XP awards, rankings and trophies go through security-definer database functions/triggers; clients can only read those tables so cash and XP can't be edited directly.
 - The `trade` function rejects every trade unless stock-api's `clock` action (Alpaca clock/calendar, read-only) reports the market open; server-side so hours can't be bypassed.
+- AI Coach calls the AI gateway only from the `ai-coach` Cloud function, reading the player's own portfolio server-side; it never trades. Achievement XP tiers live in DB `achievement_xp()` and must match `achievementDifficulty` in src/lib/xp.ts.
