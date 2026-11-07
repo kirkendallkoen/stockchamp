@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import LeagueChat from '@/components/leagues/LeagueChat';
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -137,6 +138,7 @@ const LeagueDetail = () => {
             ))}
           </CardContent>
         </Card>
+        {id && <LeagueChat leagueId={id} userId={user.id} names={Object.fromEntries((data?.profiles ?? []).map((p) => [p.user_id, p.username || 'Trader']))} />}
       </div>
     </AppLayout>
   );
