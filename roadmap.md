@@ -7,5 +7,5 @@
 - [x] Add following without replacing friend requests.
 - [x] Add saved private conversations accessible from Friends and the menu.
 - [x] Verify privacy rules and messaging on desktop and mobile.
-- [ ] Add blocking and saved player reports.
-- [ ] Add unread counts and verify blocked sending and read status.
+- [x] Add blocking and saved player reports.
+- [x] Add unread counts and verify blocked sending and read status.
