@@ -18,6 +18,7 @@ import Compete from "./pages/Compete";
 import News from "./pages/News";
 import Coach from "./pages/Coach";
 import Friends from "./pages/Friends";
+import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
 import Options from "./pages/Options";
 import Leaderboard from "./pages/Leaderboard";
@@ -51,6 +52,8 @@ const App = () => (
             <Route path="/coach" element={<Coach />} />
             <Route path="/coach/:threadId" element={<Coach />} />
             <Route path="/friends" element={<Friends />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages/:userId" element={<Messages />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
