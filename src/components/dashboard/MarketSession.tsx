@@ -77,9 +77,9 @@ const MarketSession = () => {
             return (
               <div key={i.t} className="grid grid-cols-4 text-sm py-1 font-mono">
                 <span className="font-sans truncate"><span className="font-semibold">{i.t}</span> <span className="hidden sm:inline text-muted-foreground text-xs">{i.n}</span></span>
-                <span className="text-right">{q ? usd(q.open) : '—'}</span>
-                <span className="text-right">{q ? usd(q.previousClose) : '—'}</span>
-                <span className={cn('text-right', q && (q.price >= q.previousClose ? 'text-gain' : 'text-loss'))}>{q ? usd(q.price) : '—'}</span>
+                <span className="text-right">{q?.open ? usd(q.open) : '—'}</span>
+                <span className="text-right">{q?.previousClose ? usd(q.previousClose) : '—'}</span>
+                <span className={cn('text-right', q && (q.price >= (q.previousClose ?? q.price) ? 'text-gain' : 'text-loss'))}>{q ? usd(q.price) : '—'}</span>
               </div>
             );
           })}
