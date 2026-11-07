@@ -41,7 +41,7 @@ const navItems: { path: string; label: string; icon: typeof Bot; also?: string[]
   { path: '/options', label: 'Puts & Calls', icon: Target },
   { path: '/watchlist', label: 'Watchlist', icon: Star },
   { path: '/news', label: 'News', icon: Newspaper },
-  { path: '/coach', label: 'AI Coach', icon: Bot },
+  { path: '/coach', label: 'Wallie', icon: Bot },
   { path: '/leagues', label: 'Leagues', icon: Users },
   { path: '/compete', label: 'Compete', icon: Swords },
   { path: '/friends', label: 'Friends', icon: UserPlus },
@@ -57,7 +57,7 @@ const mobileNavItems = [
   { path: '/stocks', label: 'Stocks & News', icon: Search, also: ['/news'] },
   { path: '/options', label: 'Puts & Calls', icon: Target, also: [] },
   { path: '/leagues', label: 'Leagues & Compete', icon: Users, also: ['/compete'] },
-  { path: '/coach', label: 'AI Coach', icon: Bot, also: [] },
+  { path: '/coach', label: 'Wallie', icon: Bot, also: [] },
   { path: '/achievements', label: 'Badges', icon: Medal, also: [] },
   { path: '/profile', label: 'Profile', icon: Settings, also: [] },
 ];
