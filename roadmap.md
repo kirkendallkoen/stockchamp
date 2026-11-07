@@ -4,6 +4,6 @@
 - [x] Test price validation and verify authenticated quotes and desktop/mobile views without executing trades.
 
 # Social features
-- [ ] Add following without replacing friend requests.
-- [ ] Add saved private conversations accessible from Friends and the menu.
-- [ ] Verify privacy rules and messaging on desktop and mobile.
+- [x] Add following without replacing friend requests.
+- [x] Add saved private conversations accessible from Friends and the menu.
+- [x] Verify privacy rules and messaging on desktop and mobile.
