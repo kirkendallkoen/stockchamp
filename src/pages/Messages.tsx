@@ -5,7 +5,8 @@ import { format } from 'date-fns';
 import { ArrowLeft, MessageSquare, Send, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { useConversation, useInbox } from '@/hooks/useSocial';
+import { useConversation, useInbox, useUnreadMessages, useMessageSafety } from '@/hooks/useSocial';
+import PlayerSafety from '@/components/social/PlayerSafety';
 import { supabase } from '@/integrations/supabase/client';
 import AppLayout from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ const Messages = () => {
   const validId = userId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ? userId : undefined;
   const { data: inbox = [], isLoading: inboxLoading, isError: inboxError } = useInbox();
   const conversation = useConversation(validId);
+  const unread = useUnreadMessages();
+  const safety = useMessageSafety(validId);
   const qc = useQueryClient();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -34,6 +37,18 @@ const Messages = () => {
   });
   useEffect(() => { setText(''); }, [validId]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [conversation.data?.length]);
+  useEffect(() => {
+    if (!validId || !conversation.data?.length) return;
+    const markRead = () => {
+      if (document.visibilityState !== 'visible') return;
+      supabase.rpc('mark_conversation_read', { _other: validId }).then(({ error }) => {
+        if (!error) qc.invalidateQueries({ queryKey: ['message-unread'] });
+      });
+    };
+    markRead();
+    document.addEventListener('visibilitychange', markRead);
+    return () => document.removeEventListener('visibilitychange', markRead);
+  }, [validId, conversation.dataUpdatedAt, qc]);
   if (loading) return null;
   if (!user) return <Navigate to="/auth" replace />;
 
@@ -43,7 +58,7 @@ const Messages = () => {
   };
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validId || !text.trim() || sending) return;
+    if (!validId || !text.trim() || sending || !safety.data?.canSend) return;
     setSending(true);
     try {
       const { error } = await supabase.from('direct_messages').insert({ sender_id: user.id, recipient_id: validId, body: text.trim() });
@@ -73,6 +88,7 @@ const Messages = () => {
           <div className="space-y-1">{inbox.map(p => <Link key={p.other_id} to={`/messages/${p.other_id}`} className={cn('flex gap-3 p-3 rounded-md min-w-0', validId === p.other_id ? 'bg-secondary' : 'hover:bg-secondary/50')}>
             <Avatar className="h-9 w-9 shrink-0"><AvatarImage src={p.avatar_url || undefined} /><AvatarFallback>{(p.username || 'T').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
             <div className="min-w-0"><p className="font-medium truncate">{p.username || 'Trader'}</p><p className="text-xs text-muted-foreground truncate">{p.sender_id === user.id ? 'You: ' : ''}{p.body}</p></div>
+            {!!unread.data?.find(m => m.other_id === p.other_id)?.unread && <span className="ml-auto self-center shrink-0 rounded-full bg-primary text-primary-foreground px-2 text-xs" aria-label="Unread messages">{unread.data.find(m => m.other_id === p.other_id)?.unread}</span>}
           </Link>)}</div>
         </aside>
         <section className="min-w-0">
@@ -81,7 +97,8 @@ const Messages = () => {
               <div className="flex items-center gap-3 border-b border-border pb-3">
                 <Button variant="ghost" size="icon" asChild><Link to="/messages" aria-label="Back to conversations"><ArrowLeft /></Link></Button>
                 <Avatar className="h-9 w-9"><AvatarImage src={person.data?.avatar_url || undefined} /><AvatarFallback>{(person.data?.username || 'T').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
-                <h2 className="font-semibold truncate">{person.data?.username || 'Trader'}</h2>
+                <h2 className="font-semibold truncate flex-1 min-w-0">{person.data?.username || 'Trader'}</h2>
+                <PlayerSafety otherId={validId} />
               </div>
               <div className="h-[45vh] min-h-48 max-h-[600px] overflow-y-auto space-y-4 py-4" aria-live="polite">
                 {conversation.isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
@@ -94,9 +111,10 @@ const Messages = () => {
                   </div>
                 </div>)}<div ref={bottom} />
               </div>
+              {safety.data && !safety.data.canSend && <p role="status" className="text-sm text-muted-foreground mb-3">{safety.data.blocked ? 'You blocked this player.' : 'Messaging is unavailable for this player.'}</p>}
               <form onSubmit={send} className="flex items-end gap-2 border-t border-border pt-3">
-                <Textarea aria-label="Message" placeholder="Write a message…" value={text} onChange={e => setText(e.target.value)} maxLength={2000} className="min-h-20 max-h-40 resize-none" disabled={sending} />
-                <Button type="submit" size="icon" aria-label="Send message" title="Send message" disabled={sending || !text.trim() || !person.data || conversation.isError}><Send /></Button>
+                <Textarea aria-label="Message" placeholder="Write a message…" value={text} onChange={e => setText(e.target.value)} maxLength={2000} className="min-h-20 max-h-40 resize-none" disabled={sending || !safety.data?.canSend} />
+                <Button type="submit" size="icon" aria-label="Send message" title="Send message" disabled={sending || !text.trim() || !person.data || conversation.isError || !safety.data?.canSend}><Send /></Button>
               </form>
             </>}
         </section>
