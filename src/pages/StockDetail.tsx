@@ -139,7 +139,7 @@ const StockDetail = () => {
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
             <div className={cn(
-              'w-16 h-16 rounded-2xl flex items-center justify-center font-bold text-xl',
+              'w-16 h-16 rounded-md flex items-center justify-center font-bold text-xl',
               isGain ? 'bg-gain/20 text-gain' : 'bg-loss/20 text-loss'
             )}>
               {stock.ticker.slice(0, 2)}

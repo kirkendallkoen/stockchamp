@@ -105,7 +105,7 @@ const Auth = () => {
 
       <Card className="w-full max-w-md shadow-2xl border-0 bg-card/80 backdrop-blur-sm mx-auto">
         <CardHeader className="text-center space-y-3 sm:space-y-4 pb-4 sm:pb-6">
-          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 gradient-primary rounded-2xl flex items-center justify-center shadow-lg animate-pulse-glow">
+          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 gradient-primary rounded-md flex items-center justify-center">
             <TrendingUp className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
           </div>
           <div>

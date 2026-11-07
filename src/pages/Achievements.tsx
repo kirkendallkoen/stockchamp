@@ -537,7 +537,7 @@ const Achievements = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 gradient-primary rounded-2xl flex items-center justify-center shadow-lg">
+                <div className="w-16 h-16 gradient-primary rounded-md flex items-center justify-center shadow-lg">
                   <Trophy className="w-8 h-8 text-primary-foreground" />
                 </div>
                 <div>

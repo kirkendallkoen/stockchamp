@@ -86,16 +86,15 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Logo & Profile */}
       <div className="p-6 border-b border-border/50">
         <Link to="/" className="flex items-center gap-3 group" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+          <div className="w-10 h-10 gradient-primary rounded-md flex items-center justify-center ">
             <TrendingUp className="w-5 h-5 text-primary-foreground" />
           </div>
           <div className="flex flex-col">
             <span className="text-xl font-bold gradient-text">
               StockSim
             </span>
-            <span className="text-[10px] text-muted-foreground -mt-1 flex items-center gap-1">
-              <Zap className="w-2.5 h-2.5 text-yellow" />
-              Paper Trading
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+                            Paper Trading
             </span>
           </div>
         </Link>
@@ -122,9 +121,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       </div>
 
       {/* Cash Balance */}
-      <div className="p-4 mx-4 mt-4 glass rounded-xl relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5" />
-        <div className="relative">
+      <div className="p-4 mx-4 mt-4 bg-secondary/40 border border-border rounded-md relative overflow-hidden">
+                <div className="relative">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="w-4 h-4" />
@@ -132,7 +130,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             </div>
             <LiveIndicator />
           </div>
-          <p className="text-2xl font-bold text-foreground">
+          <p className="text-2xl font-semibold font-mono text-foreground">
             {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
           </p>
         </div>
@@ -148,17 +146,14 @@ const AppLayout = ({ children }: AppLayoutProps) => {
               to={item.path}
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
-                'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300',
+                'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
-                  : 'text-muted-foreground hover:bg-secondary/80 hover:text-foreground hover:translate-x-1'
+                  ? 'bg-secondary text-foreground border-l-2 border-primary'
+                  : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
               )}
             >
-              <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
+              <item.icon className={cn("w-4 h-4", isActive && "text-primary")} />
               <span className="font-medium">{item.label}</span>
-              {isActive && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
-              )}
             </Link>
           );
         })}
