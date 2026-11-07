@@ -5,19 +5,18 @@ import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { 
+import {
   Newspaper,
   Bot,
-  LayoutDashboard, 
-  Search, 
-  Briefcase, 
-  Star, 
-  History, 
+  LayoutDashboard,
+  Search,
+  Briefcase,
+  Star,
+  History,
   Trophy,
   LogOut,
   TrendingUp,
   DollarSign,
-  Zap,
   Menu,
   Settings,
   Target,
@@ -51,22 +50,30 @@ const navItems: { path: string; label: string; icon: typeof Bot; also?: string[]
   { path: '/profile', label: 'Settings', icon: Settings },
 ];
 
-// Mobile bottom nav items (subset for cleaner mobile UX)
-const mobileNavItems = [
-  { path: '/', label: 'Home', icon: LayoutDashboard, also: [] },
+// Bottom tab bar (all screen sizes)
+const bottomNavItems = [
+  { path: '/', label: 'Home', icon: LayoutDashboard, also: [] as string[] },
   { path: '/stocks', label: 'Stocks & News', icon: Search, also: ['/news'] },
-  { path: '/options', label: 'Puts & Calls', icon: Target, also: [] },
+  { path: '/options', label: 'Puts & Calls', icon: Target, also: [] as string[] },
   { path: '/leagues', label: 'Leagues & Compete', icon: Users, also: ['/compete'] },
-  { path: '/coach', label: 'Wallie', icon: Bot, also: [] },
-  { path: '/achievements', label: 'Badges', icon: Medal, also: [] },
-  { path: '/profile', label: 'Profile', icon: Settings, also: [] },
+  { path: '/coach', label: 'Wallie', icon: Bot, also: [] as string[] },
+  { path: '/achievements', label: 'Badges', icon: Medal, also: [] as string[] },
+  { path: '/profile', label: 'Profile', icon: Settings, also: [] as string[] },
 ];
+
+const isItemActive = (
+  item: { path: string; also?: string[] },
+  pathname: string
+) =>
+  pathname === item.path ||
+  item.also?.includes(pathname) ||
+  (item.path === '/coach' && pathname.startsWith('/coach/'));
 
 const AppLayout = ({ children }: AppLayoutProps) => {
   const { signOut } = useAuth();
   const { data: profile } = useProfile();
   const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -82,28 +89,25 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     return 'U';
   };
 
-  const SidebarContent = () => (
+  const MenuContent = () => (
     <>
       {/* Logo & Profile */}
       <div className="p-6 border-b border-border/50">
-        <Link to="/" className="flex items-center gap-3 group" onClick={() => setMobileMenuOpen(false)}>
-          <div className="w-10 h-10 gradient-primary rounded-md flex items-center justify-center ">
+        <Link to="/" className="flex items-center gap-3" onClick={() => setMenuOpen(false)}>
+          <div className="w-10 h-10 gradient-primary rounded-md flex items-center justify-center">
             <TrendingUp className="w-5 h-5 text-primary-foreground" />
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-bold gradient-text">
-              StockSim
-            </span>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1">
-                            Paper Trading
+            <span className="text-xl font-bold gradient-text">StockSim</span>
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Paper Trading
             </span>
           </div>
         </Link>
-        
-        {/* User Profile Link */}
-        <Link 
-          to="/profile" 
-          onClick={() => setMobileMenuOpen(false)}
+
+        <Link
+          to="/profile"
+          onClick={() => setMenuOpen(false)}
           className="mt-4 flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors"
         >
           <Avatar className="h-9 w-9 border-2 border-primary/20">
@@ -122,30 +126,28 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       </div>
 
       {/* Cash Balance */}
-      <div className="p-4 mx-4 mt-4 bg-secondary/40 border border-border rounded-md relative overflow-hidden">
-                <div className="relative">
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <DollarSign className="w-4 h-4" />
-              <span>Cash Balance</span>
-            </div>
-            <LiveIndicator />
+      <div className="p-4 mx-4 mt-4 bg-secondary/40 border border-border rounded-md">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <DollarSign className="w-4 h-4" />
+            <span>Cash Balance</span>
           </div>
-          <p className="text-2xl font-semibold font-mono text-foreground">
-            {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
-          </p>
+          <LiveIndicator />
         </div>
+        <p className="text-2xl font-semibold font-mono text-foreground">
+          {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
+        </p>
       </div>
 
-      {/* Navigation */}
+      {/* Full navigation list */}
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path || item.also?.includes(location.pathname) || (item.path === '/coach' && location.pathname.startsWith('/coach/'));
+          const isActive = isItemActive(item, location.pathname);
           return (
             <Link
               key={item.path}
               to={item.path}
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => setMenuOpen(false)}
               className={cn(
                 'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
                 isActive
@@ -153,7 +155,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                   : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
               )}
             >
-              <item.icon className={cn("w-4 h-4", isActive && "text-primary")} />
+              <item.icon className={cn('w-4 h-4', isActive && 'text-primary')} />
               <span className="font-medium">{item.label}</span>
             </Link>
           );
@@ -167,7 +169,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-destructive/10"
           onClick={() => {
             signOut();
-            setMobileMenuOpen(false);
+            setMenuOpen(false);
           }}
         >
           <LogOut className="w-5 h-5 mr-3" />
@@ -178,89 +180,109 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col lg:flex-row overflow-x-hidden w-full max-w-full">
-      {/* Floating background orbs */}
-
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 glass-strong border-r border-border/50 flex-col fixed h-full z-20">
-        <SidebarContent />
-      </aside>
-
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-30 glass-strong border-b border-border/50">
-        <div className="flex items-center justify-between px-4 py-3">
-          <Link to="/" className="flex items-center gap-2">
+    <div className="min-h-screen bg-background flex flex-col overflow-x-hidden w-full max-w-full">
+      {/* Header (all screen sizes) */}
+      <header className="sticky top-0 z-30 glass-strong border-b border-border/50">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <Link to="/" className="flex items-center gap-2 shrink-0">
             <div className="w-8 h-8 gradient-primary rounded-lg flex items-center justify-center shadow-md">
               <TrendingUp className="w-4 h-4 text-primary-foreground" />
             </div>
             <span className="text-lg font-bold gradient-text">StockSim</span>
           </Link>
-          
-          <div className="flex items-center gap-3">
-            <div className="text-right">
+
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="text-right min-w-0">
               <p className="text-xs text-muted-foreground">Balance</p>
-              <p className="text-sm font-bold">
+              <p className="text-sm font-bold font-mono truncate">
                 {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
               </p>
             </div>
-            
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+
+            <Link to="/profile" className="shrink-0">
+              <Avatar className="h-9 w-9 border-2 border-primary/20">
+                <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
+                <AvatarFallback className="bg-primary/10 text-primary text-sm">
+                  {getInitials()}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden sm:inline-flex h-9 w-9 text-muted-foreground hover:text-foreground hover:bg-destructive/10"
+              onClick={() => signOut()}
+              aria-label="Sign out"
+            >
+              <LogOut className="h-5 w-5" />
+            </Button>
+
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Open menu">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-72 p-0 glass-strong">
                 <div className="flex flex-col h-full">
-                  <SidebarContent />
+                  <MenuContent />
                 </div>
               </SheetContent>
             </Sheet>
           </div>
         </div>
-        
-        {/* Mobile Stock Ticker */}
+
         <StockTicker />
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 pb-20 lg:pb-0 w-full min-w-0 overflow-x-hidden">
-        {/* Desktop Stock Ticker */}
-        <div className="hidden lg:block sticky top-0 z-10">
-          <StockTicker />
-        </div>
-        
-        <div className="p-4 lg:p-8 w-full min-w-0">
-          {children}
-        </div>
+      <main className="flex-1 w-full min-w-0 overflow-x-hidden pb-28">
+        <div className="p-4 lg:p-8 w-full min-w-0">{children}</div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
-        <div className="flex justify-around items-start py-2 px-1">
-          {mobileNavItems.map((item) => {
-            const isActive = location.pathname === item.path || item.also?.includes(location.pathname) || (item.path === '/coach' && location.pathname.startsWith('/coach/'));
+      {/* Bottom Navigation (all screen sizes) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 glass-strong border-t border-border/50 safe-area-pb">
+        <div className="mx-auto max-w-4xl flex justify-around items-start py-2 px-1">
+          {bottomNavItems.map((item) => {
+            const isActive = isItemActive(item, location.pathname);
             return (
               <Link
                 key={item.path}
                 to={item.path}
                 className={cn(
                   'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
-                  isActive
-                    ? 'text-primary'
-                    : 'text-muted-foreground'
+                  isActive ? 'text-primary' : 'text-muted-foreground'
                 )}
               >
-                <div className={cn(
-                  'p-1.5 rounded-lg transition-all',
-                  isActive && 'bg-primary/10'
-                )}>
-                  <item.icon className={cn("w-5 h-5", isActive && "animate-bounce-gentle")} />
+                <div className={cn('p-1.5 rounded-lg transition-all', isActive && 'bg-primary/10')}>
+                  <item.icon className={cn('w-5 h-5', isActive && 'animate-bounce-gentle')} />
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">{item.label}</span>
+                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
+                  {item.label}
+                </span>
               </Link>
             );
           })}
+
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
+                  menuOpen ? 'text-primary' : 'text-muted-foreground'
+                )}
+              >
+                <div className={cn('p-1.5 rounded-lg transition-all', menuOpen && 'bg-primary/10')}>
+                  <Menu className="w-5 h-5" />
+                </div>
+                <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
+                  More
+                </span>
+              </button>
+            </SheetTrigger>
+          </Sheet>
         </div>
       </nav>
     </div>
