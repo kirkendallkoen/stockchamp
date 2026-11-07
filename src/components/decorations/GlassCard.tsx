@@ -19,7 +19,7 @@ const GlassCard = ({ children, className, gradient = 'none' }: GlassCardProps) =
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl',
+        'relative overflow-hidden rounded-md',
         'bg-card/70 backdrop-blur-xl',
         'border border-border/50',
         'shadow-xl shadow-primary/5',

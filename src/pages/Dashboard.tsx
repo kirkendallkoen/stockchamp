@@ -55,7 +55,7 @@ const Dashboard = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 gradient-primary rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30 animate-pulse-glow">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 gradient-primary rounded-md flex items-center justify-center">
                 <Rocket className="w-6 h-6 sm:w-7 sm:h-7 text-primary-foreground" />
               </div>
               <div className="absolute -top-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 bg-yellow rounded-full flex items-center justify-center animate-bounce">
