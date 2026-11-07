@@ -57,7 +57,7 @@ function json(data: unknown, status = 200): Response {
 }
 
 const RequestBody = z.object({
-  action: z.enum(["quote", "batch", "history", "news"]),
+  action: z.enum(["quote", "batch", "history", "news", "clock"]),
   symbol: z.string().max(2000).optional(),
   category: z.enum(NEWS_CATEGORIES as unknown as [NewsCategory, ...NewsCategory[]]).optional(),
   pageToken: z.string().max(500).optional(),
@@ -164,6 +164,27 @@ serve(async (req) => {
       rangeParam = parsed.data.range ?? null;
       category = parsed.data.category ?? "market";
       pageToken = parsed.data.pageToken;
+    }
+
+    if (action === "clock") {
+      // Real exchange session from Alpaca's read-only clock + calendar (handles holidays/early closes).
+      let clock = cacheGet<Record<string, unknown>>("clock");
+      if (!clock) {
+        const base = "https://paper-api.alpaca.markets/v2";
+        const c = await alpacaJson(`${base}/clock`, keyId, secret) as Record<string, string | boolean>;
+        const day = String(c.timestamp).slice(0, 10);
+        const cal = await alpacaJson(`${base}/calendar?start=${day}&end=${day}`, keyId, secret) as Array<Record<string, string>>;
+        const today = cal.find((d) => d.date === day);
+        clock = {
+          isOpen: !!c.is_open,
+          timestamp: c.timestamp,
+          nextOpen: c.next_open,
+          nextClose: c.next_close,
+          today: today ? { date: today.date, open: today.open, close: today.close } : null,
+        };
+        cacheSet("clock", clock, 20_000);
+      }
+      return json(clock);
     }
 
     if (action === "quote" && symbol) {
