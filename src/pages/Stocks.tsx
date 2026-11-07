@@ -1,3 +1,4 @@
+import SectionSwitcher, { STOCKS_NEWS } from '@/components/layout/SectionSwitcher';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, Link } from 'react-router-dom';
@@ -49,6 +50,7 @@ const Stocks = () => {
   return (
     <AppLayout>
       <div className="space-y-8">
+        <SectionSwitcher items={STOCKS_NEWS} />
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
