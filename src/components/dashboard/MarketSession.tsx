@@ -19,7 +19,8 @@ export function useMarketClock() {
     queryKey: ['market-clock'],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke('stock-api', { body: { action: 'clock' } });
-      if (error) throw error;
+      // Never throw: a missing clock just shows "unavailable" instead of crashing the page.
+      if (error) { console.warn('Market clock unavailable', error); return null; }
       return data as MarketClock;
     },
     refetchInterval: 30000,
