@@ -24,6 +24,7 @@ import {
   Users,
   Swords,
   UserPlus,
+  MessageSquare,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StockTicker from '@/components/decorations/StockTicker';
@@ -44,6 +45,7 @@ const navItems: { path: string; label: string; icon: typeof Bot; also?: string[]
   { path: '/leagues', label: 'Leagues', icon: Users },
   { path: '/compete', label: 'Compete', icon: Swords },
   { path: '/friends', label: 'Friends', icon: UserPlus },
+  { path: '/messages', label: 'Messages', icon: MessageSquare },
   { path: '/achievements', label: 'Achievements', icon: Medal },
   { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { path: '/history', label: 'History', icon: History },
@@ -67,7 +69,8 @@ const isItemActive = (
 ) =>
   pathname === item.path ||
   item.also?.includes(pathname) ||
-  (item.path === '/coach' && pathname.startsWith('/coach/'));
+  (item.path === '/coach' && pathname.startsWith('/coach/')) ||
+  (item.path === '/messages' && pathname.startsWith('/messages/'));
 
 const AppLayout = ({ children }: AppLayoutProps) => {
   const { signOut } = useAuth();
