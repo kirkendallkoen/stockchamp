@@ -89,6 +89,11 @@ const StockDetail = () => {
   const totalCost = stock.price * quantity;
   const maxBuyQuantity = Math.floor(cashBalance / stock.price);
   const maxSellQuantity = currentHolding?.quantity || 0;
+  const buyShares = tradeMode === 'dollars' ? Math.floor(dollarAmount / stock.price) : quantity;
+  const buyCost = buyShares * stock.price;
+  const sellShares = tradeMode === 'dollars' ? Math.floor(dollarAmount / stock.price) : quantity;
+  const sellProceeds = sellShares * stock.price;
+  const maxSellDollars = maxSellQuantity * stock.price;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
