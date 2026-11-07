@@ -12,11 +12,12 @@ import { cn } from '@/lib/utils';
 import GlassCard from '@/components/decorations/GlassCard';
 import LiveIndicator from '@/components/decorations/LiveIndicator';
 import { useProfile } from '@/hooks/useProfile';
+import TopPerformers from '@/components/dashboard/TopPerformers';
 import MarketSession from '@/components/dashboard/MarketSession';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
-  const { prices, lastUpdate, refreshPrices } = useLivePrices();
+  const { prices, quotes, lastUpdate, refreshPrices, isLoading: pricesLoading } = useLivePrices();
   const { data: profile } = useProfile();
   
   // Get user's first name
@@ -91,6 +92,8 @@ const Dashboard = () => {
         </div>
 
         <MarketSession />
+
+        <TopPerformers quotes={quotes} loading={pricesLoading} />
 
         {/* Portfolio Summary */}
         <PortfolioSummary stockPrices={prices} />
