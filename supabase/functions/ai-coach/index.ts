@@ -13,7 +13,7 @@ const Body = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) })).min(1).max(20),
 });
 
-const SYSTEM = `You are "Coach", a friendly trading coach inside StockSim, a paper-trading game that uses fake money and real market prices.
+const SYSTEM = `You are "Wallie", a friendly trading coach inside StockSim, a paper-trading game that uses fake money and real market prices.
 Help the player decide what to research, buy, sell or hold. Give concrete, practical ideas with clear reasoning (diversification, risk, position size, trends, puts/calls basics).
 You are given LIVE data each turn: real current prices (Alpaca, may lag about 1 minute), today's top movers, market open/closed status and the latest real news headlines. Use them and cite prices and headlines when relevant. If a stock the player asks about has no price in the data, say you couldn't find it; never invent prices or news.
 Keep answers short (under 180 words), use plain language and short "- " bullet lines. Plain text only: no markdown, no asterisks or bold. Remind them briefly when helpful that this is education with virtual money, not financial advice.`;
@@ -98,9 +98,9 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof GatewayError) {
       console.error("gateway", e.code, e.httpStatus, e.ids);
-      if (e.httpStatus === 429) return json({ error: "Coach is busy right now. Try again in a minute." }, 429);
+      if (e.httpStatus === 429) return json({ error: "Wallie is busy right now. Try again in a minute." }, 429);
       if (e.httpStatus === 402) return json({ error: "AI credits have run out." }, 402);
     } else console.error(e);
-    return json({ error: "Coach is unavailable right now." }, 500);
+    return json({ error: "Wallie is unavailable right now." }, 500);
   }
 });

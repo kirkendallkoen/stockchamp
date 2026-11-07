@@ -82,7 +82,7 @@ const Coach = () => {
       }
       await save(tid, next[next.length - 1]);
       const { data, error: err } = await supabase.functions.invoke('ai-coach', { body: { messages: next.slice(-20) } });
-      if (err || !data?.reply) throw new Error(data?.error ?? 'Coach is unavailable right now. Try again.');
+      if (err || !data?.reply) throw new Error(data?.error ?? 'Wallie is unavailable right now. Try again.');
       const reply = { role: 'assistant' as const, content: data.reply as string };
       await save(tid, reply);
       await db.from('coach_threads').update({ updated_at: new Date().toISOString() }).eq('id', tid);
@@ -109,8 +109,8 @@ const Coach = () => {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">AI Coach</h1>
-          <p className="text-muted-foreground">Ask what to buy, sell or learn. Coach sees your portfolio, live prices and real news.</p>
+          <h1 className="text-3xl font-bold">Wallie — AI Coach</h1>
+          <p className="text-muted-foreground">Ask what to buy, sell or learn. Wallie sees your portfolio, live prices and real news.</p>
         </div>
         <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
           <Card className="h-fit">
@@ -134,7 +134,7 @@ const Coach = () => {
           </Card>
           <Card className="min-w-0">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><Bot className="w-5 h-5 text-primary" /> Chat with Coach</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg"><Bot className="w-5 h-5 text-primary" /> Chat with Wallie</CardTitle>
               <CardDescription>Ideas for learning with fake money — not financial advice.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -152,12 +152,12 @@ const Coach = () => {
                       m.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>{m.content}</div>
                   </div>
                 ))}
-                {loading && <p className="text-sm text-muted-foreground">Coach is thinking…</p>}
+                {loading && <p className="text-sm text-muted-foreground">Wallie is thinking…</p>}
                 <div ref={endRef} />
               </div>
               {error && <p className="text-sm text-loss">{error}</p>}
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-                <Input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Ask Coach anything about trading…" />
+                <Input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Ask Wallie anything about trading…" />
                 <Button type="submit" size="icon" disabled={loading || !text.trim()} aria-label="Ask"><Send className="w-4 h-4" /></Button>
               </form>
             </CardContent>
