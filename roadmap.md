@@ -11,5 +11,5 @@
 - [x] Add unread counts and verify blocked sending and read status.
 
 # Visual polish
-- [ ] Refine navigation, dashboard, friends and conversations without changing behavior.
-- [ ] Verify desktop and mobile appearance.
+- [x] Refine navigation, dashboard, friends and conversations without changing behavior.
+- [x] Verify desktop and mobile appearance.
