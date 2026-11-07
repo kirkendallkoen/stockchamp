@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import GlassCard from '@/components/decorations/GlassCard';
 import LiveIndicator from '@/components/decorations/LiveIndicator';
 import { useProfile } from '@/hooks/useProfile';
+import MarketSession from '@/components/dashboard/MarketSession';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
@@ -89,42 +90,7 @@ const Dashboard = () => {
           </GlassCard>
         </div>
 
-        {/* Quick Stats - Stack on mobile, grid on larger screens */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
-          <GlassCard gradient="primary" className="p-2 sm:p-4">
-            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-primary/20 flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-[10px] sm:text-sm text-muted-foreground">Trades</p>
-                <p className="text-sm sm:text-xl font-bold">Active</p>
-              </div>
-            </div>
-          </GlassCard>
-          <GlassCard gradient="gain" className="p-2 sm:p-4">
-            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gain/20 flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-gain" />
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-[10px] sm:text-sm text-muted-foreground">Market</p>
-                <p className="text-sm sm:text-xl font-bold text-gain">Bullish</p>
-              </div>
-            </div>
-          </GlassCard>
-          <GlassCard gradient="fun" className="p-2 sm:p-4">
-            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-pink/20 flex items-center justify-center flex-shrink-0">
-                <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-pink" />
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-[10px] sm:text-sm text-muted-foreground">Status</p>
-                <p className="text-sm sm:text-xl font-bold">Live</p>
-              </div>
-            </div>
-          </GlassCard>
-        </div>
+        <MarketSession />
 
         {/* Portfolio Summary */}
         <PortfolioSummary stockPrices={prices} />
