@@ -23,7 +23,7 @@ const TopPerformers = ({ quotes, loading }: { quotes: LiveQuote[]; loading: bool
         {loading ? [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 w-full" />) : top.length === 0 ? (
           <p className="text-sm text-muted-foreground">No price data yet.</p>
         ) : top.map((q, i) => (
-          <Link key={q.ticker} to={`/stock/${q.ticker}`} className="flex items-center gap-3 py-2 px-2 rounded-md hover:bg-secondary/60 transition-colors">
+          <Link key={q.ticker} to={`/stocks/${q.ticker}`} className="flex items-center gap-3 py-2 px-2 rounded-md hover:bg-secondary/60 transition-colors">
             <span className="w-5 text-xs text-muted-foreground font-mono">{i + 1}</span>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm">{q.ticker}</p>
