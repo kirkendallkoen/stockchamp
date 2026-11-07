@@ -19,7 +19,7 @@ const SUGGESTIONS = [
 ];
 
 const Coach = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,6 +27,7 @@ const Coach = () => {
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, loading]);
 
+  if (authLoading) return null;
   if (!user) return <Navigate to="/auth" replace />;
 
   const ask = async (q: string) => {
