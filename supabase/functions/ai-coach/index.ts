@@ -26,15 +26,16 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const db = createClient(url, anon, { global: { headers: { Authorization: auth } } });
-    const { data: u } = await db.auth.getUser(auth.replace("Bearer ", ""));
-    if (!u?.user) return json({ error: "Sign in required" }, 401);
+    const { data: c } = await db.auth.getClaims(auth.replace("Bearer ", "")).catch(() => ({ data: null }));
+    const userId = c?.claims?.sub as string | undefined;
+    if (!userId) return json({ error: "Sign in required" }, 401);
 
     const parsed = Body.safeParse(await req.json());
     if (!parsed.success) return json({ error: "Invalid request" }, 400);
 
     const [{ data: profile }, { data: holdings }] = await Promise.all([
-      db.from("profiles").select("cash_balance").eq("user_id", u.user.id).maybeSingle(),
-      db.from("holdings").select("ticker, company_name, quantity, average_cost").eq("user_id", u.user.id),
+      db.from("profiles").select("cash_balance").eq("user_id", userId).maybeSingle(),
+      db.from("holdings").select("ticker, company_name, quantity, average_cost").eq("user_id", userId),
     ]);
 
     let prices: Record<string, number> = {};
