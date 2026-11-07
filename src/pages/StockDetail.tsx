@@ -387,36 +387,73 @@ const StockDetail = () => {
                       </div>
                     ) : (
                       <>
-                        <div>
-                          <label className="text-sm text-muted-foreground mb-2 block">Quantity</label>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                            >
-                              <Minus className="w-4 h-4" />
-                            </Button>
-                            <Input
-                              type="number"
-                              min={1}
-                              max={maxSellQuantity}
-                              value={quantity}
-                              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                              className="text-center text-lg font-bold"
-                            />
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => setQuantity(Math.min(maxSellQuantity, quantity + 1))}
-                            >
-                              <Plus className="w-4 h-4" />
-                            </Button>
-                          </div>
-                          <p className="text-sm text-muted-foreground mt-2">
-                            Max: {maxSellQuantity} shares
-                          </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button
+                            variant={tradeMode === 'dollars' ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setTradeMode('dollars')}
+                          >
+                            $ Amount
+                          </Button>
+                          <Button
+                            variant={tradeMode === 'shares' ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setTradeMode('shares')}
+                          >
+                            Shares
+                          </Button>
                         </div>
+
+                        {tradeMode === 'dollars' ? (
+                          <div>
+                            <label className="text-sm text-muted-foreground mb-2 block">Amount to sell</label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">$</span>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={maxSellDollars}
+                                value={dollarAmount}
+                                onChange={(e) => setDollarAmount(Math.max(0, parseFloat(e.target.value) || 0))}
+                                className="text-center text-lg font-bold pl-7"
+                              />
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-2">
+                              ≈ {sellShares} share{sellShares !== 1 ? 's' : ''} · Max: {formatCurrency(maxSellDollars)}
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="text-sm text-muted-foreground mb-2 block">Quantity</label>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                              >
+                                <Minus className="w-4 h-4" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={maxSellQuantity}
+                                value={quantity}
+                                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                                className="text-center text-lg font-bold"
+                              />
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => setQuantity(Math.min(maxSellQuantity, quantity + 1))}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-2">
+                              Max: {maxSellQuantity} shares
+                            </p>
+                          </div>
+                        )}
 
                         <div className="bg-secondary/50 rounded-xl p-4">
                           <div className="flex justify-between mb-2">
@@ -425,16 +462,16 @@ const StockDetail = () => {
                           </div>
                           <div className="flex justify-between text-lg font-bold">
                             <span>Total Proceeds</span>
-                            <span className="text-gain">{formatCurrency(totalCost)}</span>
+                            <span className="text-gain">{formatCurrency(sellProceeds)}</span>
                           </div>
                         </div>
 
                         <Button
                           className="w-full h-12 text-lg bg-loss hover:bg-loss/90"
                           onClick={handleTrade}
-                          disabled={quantity < 1 || quantity > maxSellQuantity}
+                          disabled={sellShares < 1 || sellShares > maxSellQuantity}
                         >
-                          Sell {quantity} Share{quantity !== 1 ? 's' : ''}
+                          Sell {sellShares} Share{sellShares !== 1 ? 's' : ''}
                         </Button>
                       </>
                     )}
