@@ -62,3 +62,32 @@ export function useConversation(otherId?: string) {
     },
   });
 }
+
+export function useUnreadMessages() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['message-unread', user?.id], enabled: !!user, refetchInterval: 5000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_unread_messages');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useMessageSafety(otherId?: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['message-safety', user?.id, otherId], enabled: !!user && !!otherId, refetchInterval: 5000,
+    queryFn: async () => {
+      if (!user || !otherId) return { blocked: false, canSend: false };
+      const [blocks, allowed] = await Promise.all([
+        supabase.from('player_blocks').select('blocked_id').eq('blocker_id', user.id).eq('blocked_id', otherId),
+        supabase.rpc('can_direct_message', { _other: otherId }),
+      ]);
+      if (blocks.error) throw blocks.error;
+      if (allowed.error) throw allowed.error;
+      return { blocked: !!blocks.data?.length, canSend: allowed.data === true };
+    },
+  });
+}

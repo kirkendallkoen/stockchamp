@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
+import { useUnreadMessages } from '@/hooks/useSocial';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -75,6 +76,8 @@ const isItemActive = (
 const AppLayout = ({ children }: AppLayoutProps) => {
   const { signOut } = useAuth();
   const { data: profile } = useProfile();
+  const { data: unread } = useUnreadMessages();
+  const unreadCount = (unread ?? []).reduce((sum, item) => sum + Number(item.unread), 0);
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -160,6 +163,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             >
               <item.icon className={cn('w-4 h-4', isActive && 'text-primary')} />
               <span className="font-medium">{item.label}</span>
+              {item.path === '/messages' && unreadCount > 0 && <span className="ml-auto rounded-full bg-primary text-primary-foreground px-2 text-xs">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </Link>
           );
         })}
@@ -268,21 +272,24 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             );
           })}
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            aria-label={unreadCount ? `More, ${unreadCount} unread messages` : 'More'}
             onClick={() => setMenuOpen(true)}
             className={cn(
-              'flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
+              'relative h-auto flex flex-1 min-w-0 flex-col items-center gap-1 px-0.5 py-2 rounded-xl transition-all',
               menuOpen ? 'text-primary' : 'text-muted-foreground'
             )}
           >
             <div className={cn('p-1.5 rounded-lg transition-all', menuOpen && 'bg-primary/10')}>
               <Menu className="w-5 h-5" />
+              {unreadCount > 0 && <span className="absolute top-0 right-0 rounded-full bg-primary text-primary-foreground px-1 text-[9px] leading-4">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </div>
             <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-center max-w-full">
               More
             </span>
-          </button>
+          </Button>
         </div>
       </nav>
     </div>
