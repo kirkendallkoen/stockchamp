@@ -6,10 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Trophy, Medal, Award, TrendingUp, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 const Leaderboard = () => {
   const { user, loading: authLoading } = useAuth();
-  const { data: leaderboard, isLoading } = useLeaderboard();
+  const { data: leaderboard, isLoading, isError, refetch } = useLeaderboard();
 
   if (authLoading) {
     return (
@@ -23,12 +24,13 @@ const Leaderboard = () => {
     return <Navigate to="/auth" replace />;
   }
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | null) => {
+    if (amount === null) return 'Unavailable';
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount);
   };
 
@@ -78,11 +80,11 @@ const Leaderboard = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="text-2xl font-bold text-primary">#{currentUserRank.rank}</div>
+                  <div className="text-2xl font-bold text-primary">{currentUserRank.rank ? `#${currentUserRank.rank}` : '—'}</div>
                   <div>
                     <p className="font-medium">Your Ranking</p>
                     <p className="text-sm text-muted-foreground">
-                      Portfolio: {formatCurrency(currentUserRank.total_value)}
+                      Account: {formatCurrency(currentUserRank.total_value)}
                     </p>
                   </div>
                 </div>
@@ -107,20 +109,22 @@ const Leaderboard = () => {
                   <div key={i} className="h-16 bg-muted/50 rounded-lg animate-pulse" />
                 ))}
               </div>
+            ) : isError ? (
+              <div className="text-center py-8 space-y-3"><p className="text-muted-foreground">Rankings could not be loaded.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></div>
             ) : leaderboard && leaderboard.length > 0 ? (
               <div className="space-y-3">
                 {leaderboard.map((entry) => (
                   <div
                     key={entry.user_id}
                     className={cn(
-                      'flex items-center gap-4 p-4 rounded-xl border transition-all hover:bg-muted/30',
+                      'flex flex-wrap items-center gap-4 p-4 rounded-xl border transition-all hover:bg-muted/30',
                       getRankStyles(entry.rank),
                       entry.user_id === user.id && 'ring-2 ring-primary'
                     )}
                   >
                     {/* Rank */}
                     <div className="flex-shrink-0 w-10">
-                      {getRankIcon(entry.rank)}
+                      {entry.rank ? getRankIcon(entry.rank) : '—'}
                     </div>
 
                     {/* Avatar */}
@@ -140,9 +144,10 @@ const Leaderboard = () => {
                         {entry.username}
                         {entry.user_id === user.id && ' (You)'}
                       </p>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                         <span>Cash: {formatCurrency(entry.cash_balance)}</span>
                         <span>Holdings: {formatCurrency(entry.holdings_value)}</span>
+                        <span>Options: {formatCurrency(entry.options_value)}</span>
                       </div>
                     </div>
 

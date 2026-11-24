@@ -37,6 +37,8 @@ export function useOptions() {
       return (data || []) as Option[];
     },
     enabled: !!user,
+    staleTime: 5000,
+    refetchInterval: 15000,
   });
 }
 

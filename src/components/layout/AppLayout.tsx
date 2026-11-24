@@ -141,7 +141,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           <LiveIndicator />
         </div>
         <p className="text-2xl font-semibold font-mono text-foreground">
-          {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
+          {profile ? formatCurrency(Number(profile.cash_balance)) : '—'}
         </p>
       </div>
 
@@ -200,9 +200,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="text-right min-w-0">
-              <p className="text-xs text-muted-foreground">Balance</p>
+              <p className="text-xs text-muted-foreground">Cash</p>
               <p className="text-sm font-medium font-mono truncate">
-                {profile ? formatCurrency(Number(profile.cash_balance)) : '$0.00'}
+                {profile ? formatCurrency(Number(profile.cash_balance)) : '—'}
               </p>
             </div>
 

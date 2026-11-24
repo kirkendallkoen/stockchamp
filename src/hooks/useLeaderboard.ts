@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { stocksData } from '@/data/stocks';
 import { useLivePrices } from '@/hooks/useStockApi';
 
 interface LeaderboardProfile {
@@ -20,60 +19,30 @@ interface LeaderboardEntry {
   cash_balance: number;
   holdings_value: number;
   total_value: number;
+  options_value: number;
+  value_complete: boolean;
   created_at: string;
 }
 
 export function useLeaderboard() {
   // Live Alpaca quotes, so rankings are based on real prices
-  const { quotes } = useLivePrices();
+  const { prices, quotes } = useLivePrices();
 
   return useQuery({
-    queryKey: ['leaderboard', quotes.length > 0 ? 'live' : 'pending'],
+    queryKey: ['leaderboard', quotes.map(q => `${q.ticker}:${q.price}`).join(',')],
     queryFn: async (): Promise<LeaderboardEntry[]> => {
-      // Fetch leaderboard profiles via scoped RPC
-      const { data: profiles, error: profilesError } = await supabase
-        .rpc('get_leaderboard_profiles');
-
-      if (profilesError) throw profilesError;
-
-      // Fetch all holdings
-      const { data: allHoldings, error: holdingsError } = await supabase
-        .from('holdings')
-        .select('user_id, ticker, quantity');
-
-      if (holdingsError) throw holdingsError;
-
-      // Calculate portfolio values for each user
-      const leaderboardEntries: LeaderboardEntry[] = (profiles || []).map((profile: LeaderboardProfile) => {
-        const userHoldings = (allHoldings || []).filter(h => h.user_id === profile.user_id);
-        
-        const holdingsValue = userHoldings.reduce((total, holding) => {
-          const stock = stocksData[holding.ticker];
-          if (stock) {
-            return total + (stock.price * holding.quantity);
-          }
-          return total;
-        }, 0);
-
-        const cashBalance = Number(profile.cash_balance) || 0;
-        const totalValue = cashBalance + holdingsValue;
-
-        return {
-          rank: 0, // Will be set after sorting
-          user_id: profile.user_id,
-          username: profile.username || `Trader ${profile.user_id.slice(0, 6)}`,
-          avatar_url: profile.avatar_url,
-          cash_balance: cashBalance,
-          holdings_value: holdingsValue,
-          total_value: totalValue,
-          created_at: profile.created_at,
-        };
-      });
+      const { data, error } = await supabase.rpc('leaderboard_account_values', { _prices: prices });
+      if (error) throw error;
+      const leaderboardEntries: LeaderboardEntry[] = (data ?? []).map(p => ({
+        ...p, username: p.username || `Trader ${p.user_id.slice(0, 6)}`, rank: 0,
+        cash_balance: Number(p.cash_balance), holdings_value: Number(p.holdings_value),
+        options_value: Number(p.options_value), total_value: p.total_value === null ? null : Number(p.total_value),
+      }));
 
       // Sort by total value descending and assign ranks
-      leaderboardEntries.sort((a, b) => b.total_value - a.total_value);
+      leaderboardEntries.sort((a, b) => Number(b.value_complete) - Number(a.value_complete) || (b.total_value ?? 0) - (a.total_value ?? 0));
       leaderboardEntries.forEach((entry, index) => {
-        entry.rank = index + 1;
+        entry.rank = entry.value_complete ? index + 1 : 0;
       });
 
       return leaderboardEntries;

@@ -1,5 +1,7 @@
 import { useProfile } from '@/hooks/useProfile';
 import { useHoldings } from '@/hooks/useHoldings';
+import { useOptions } from '@/hooks/useOptions';
+import { accountValue } from '@/lib/accountValue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, PieChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -11,25 +13,20 @@ interface PortfolioSummaryProps {
 const PortfolioSummary = ({ stockPrices }: PortfolioSummaryProps) => {
   const { data: profile } = useProfile();
   const { data: holdings } = useHoldings();
+  const { data: options } = useOptions();
+  const value = accountValue(Number(profile?.cash_balance), holdings ?? [], options ?? [], stockPrices);
+  const ready = !!profile && holdings !== undefined && options !== undefined && value.complete;
 
   const cashBalance = profile ? Number(profile.cash_balance) : 0;
   
-  // Calculate portfolio value from holdings
-  const portfolioValue = holdings?.reduce((total, holding) => {
-    const currentPrice = stockPrices[holding.ticker] || holding.average_cost;
-    return total + (currentPrice * holding.quantity);
-  }, 0) || 0;
-
-  // Calculate total gains/losses
-  const totalCost = holdings?.reduce((total, holding) => {
-    return total + (Number(holding.average_cost) * holding.quantity);
-  }, 0) || 0;
+  const portfolioValue = value.investments ?? 0;
+  const totalCost = value.cost;
 
   const totalGainLoss = portfolioValue - totalCost;
   const totalGainLossPercent = totalCost > 0 ? (totalGainLoss / totalCost) * 100 : 0;
   const isGain = totalGainLoss >= 0;
 
-  const totalAccountValue = cashBalance + portfolioValue;
+  const totalAccountValue = value.total ?? 0;
   const startingBalance = 1000;
   const allTimeGainLoss = totalAccountValue - startingBalance;
   const allTimeGainLossPercent = ((totalAccountValue - startingBalance) / startingBalance) * 100;
@@ -57,7 +54,8 @@ const PortfolioSummary = ({ stockPrices }: PortfolioSummaryProps) => {
           <DollarSign className="h-5 w-5 text-primary" />
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold">{formatCurrency(totalAccountValue)}</div>
+          <div className="text-3xl font-bold">{ready ? formatCurrency(totalAccountValue) : '—'}</div>
+          <p className="text-xs text-muted-foreground mt-1">Cash + stocks + options</p>
           <p className={cn(
             'text-sm mt-1 flex items-center gap-1',
             allTimeGainLoss >= 0 ? 'text-gain' : 'text-loss'
@@ -67,7 +65,7 @@ const PortfolioSummary = ({ stockPrices }: PortfolioSummaryProps) => {
             ) : (
               <TrendingDown className="h-4 w-4" />
             )}
-            {formatCurrency(Math.abs(allTimeGainLoss))} ({formatPercent(allTimeGainLossPercent)})
+            {ready ? `${formatCurrency(Math.abs(allTimeGainLoss))} (${formatPercent(allTimeGainLossPercent)})` : 'Waiting for account values'}
           </p>
         </CardContent>
       </Card>
@@ -81,7 +79,8 @@ const PortfolioSummary = ({ stockPrices }: PortfolioSummaryProps) => {
           <PieChart className="h-5 w-5 text-accent" />
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold">{formatCurrency(portfolioValue)}</div>
+          <div className="text-3xl font-bold">{ready ? formatCurrency(portfolioValue) : '—'}</div>
+          <p className="text-xs text-muted-foreground mt-1">Stocks + estimated options value</p>
           <p className={cn(
             'text-sm mt-1 flex items-center gap-1',
             isGain ? 'text-gain' : 'text-loss'
@@ -91,7 +90,7 @@ const PortfolioSummary = ({ stockPrices }: PortfolioSummaryProps) => {
             ) : (
               <TrendingDown className="h-4 w-4" />
             )}
-            {formatCurrency(Math.abs(totalGainLoss))} ({formatPercent(totalGainLossPercent)})
+            {ready ? `${formatCurrency(Math.abs(totalGainLoss))} (${formatPercent(totalGainLossPercent)})` : 'Waiting for prices'}
           </p>
         </CardContent>
       </Card>
@@ -105,7 +104,7 @@ const PortfolioSummary = ({ stockPrices }: PortfolioSummaryProps) => {
           <DollarSign className="h-5 w-5 text-gain" />
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold">{formatCurrency(cashBalance)}</div>
+          <div className="text-3xl font-bold">{profile ? formatCurrency(cashBalance) : '—'}</div>
           <p className="text-sm mt-1 text-muted-foreground">
             Available to invest
           </p>

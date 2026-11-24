@@ -250,7 +250,7 @@ const Profile = () => {
             <div className="flex justify-between items-center py-2 border-b">
               <span className="text-muted-foreground">Cash Balance</span>
               <span className="font-semibold text-gain">
-                ${profile?.cash_balance?.toLocaleString() || '1,000.00'}
+                {profile ? Number(profile.cash_balance).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : '—'}
               </span>
             </div>
             <div className="flex justify-between items-center py-2">

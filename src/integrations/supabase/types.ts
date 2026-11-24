@@ -813,6 +813,20 @@ export type Database = {
         Args: { _code: string; _league_id: string }
         Returns: string
       }
+      leaderboard_account_values: {
+        Args: { _prices: Json }
+        Returns: {
+          avatar_url: string
+          cash_balance: number
+          created_at: string
+          holdings_value: number
+          options_value: number
+          total_value: number
+          user_id: string
+          username: string
+          value_complete: boolean
+        }[]
+      }
       league_trade: {
         Args: {
           _company: string

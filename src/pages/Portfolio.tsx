@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Briefcase, ExternalLink, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLivePrices } from '@/hooks/useStockApi';
+import { useAccountValue } from '@/hooks/useAccountValue';
 
 const Portfolio = () => {
   const { user, loading: authLoading } = useAuth();
   const { data: holdings, isLoading: holdingsLoading } = useHoldings();
   const { prices, lastUpdate, refreshPrices } = useLivePrices();
+  const account = useAccountValue();
 
   if (authLoading) {
     return (
@@ -108,6 +110,13 @@ const Portfolio = () => {
           </div>
         </div>
 
+        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 border-y border-border py-4">
+          {([
+            ['Total Account Value', account.total], ['Cash', Number.isFinite(account.cash) ? account.cash : null],
+            ['Stocks', account.ready ? account.stocks : null], ['Options (estimated)', account.ready ? account.options : null],
+          ] as const).map(([label, amount]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-xl font-mono mt-1">{amount === null ? '—' : formatCurrency(amount)}</dd></div>)}
+        </dl>
+
         {holdings?.length === 0 ? (
           <Card>
             <CardContent className="py-16 text-center">
@@ -130,7 +139,7 @@ const Portfolio = () => {
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">Total Portfolio Value</p>
+                    <p className="text-sm text-muted-foreground mb-1">Stock Holdings Value</p>
                     <p className="text-4xl font-bold">{formatCurrency(totalPortfolioValue)}</p>
                   </div>
                   <div className={cn(

@@ -4,7 +4,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 import { useTrade } from '@/hooks/useTrade';
 import { useOptions, Option } from '@/hooks/useOptions';
-import { useHoldings } from '@/hooks/useHoldings';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,15 +16,15 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { stocksData } from '@/data/stocks';
 import { useLivePrices } from '@/hooks/useStockApi';
-import { optionQuote } from '../../supabase/functions/trade/pricing';
+import { optionQuote, optionValue } from '../../supabase/functions/trade/pricing';
+import { optionPositionValue } from '@/lib/accountValue';
 import OptionsTutorial from '@/components/options/OptionsTutorial';
 import { format, addDays, addWeeks, addMonths, isPast } from 'date-fns';
 
 const Options = () => {
   const { user, loading: authLoading } = useAuth();
   const { data: profile } = useProfile();
-  const { data: options, isLoading } = useOptions();
-  const { data: holdings } = useHoldings();
+  const { data: options, isLoading, isError: optionsError, refetch: refreshOptions } = useOptions();
   const trade = useTrade();
 
   const [selectedTicker, setSelectedTicker] = useState('AAPL');
@@ -77,21 +76,7 @@ const Options = () => {
     return optionQuote(quote.price, quote.changePercent, optionType, strikeOffset, expirationPeriod).premium;
   };
 
-  const calculateOptionValue = (option: Option) => {
-    const stock = stocksData[option.ticker];
-    if (!stock) return 0;
-
-    const currentPrice = stock.price;
-    const strikePrice = Number(option.strike_price);
-
-    if (option.option_type === 'CALL') {
-      // Call option: profit if current price > strike price
-      return Math.max(0, (currentPrice - strikePrice) * option.quantity * 100);
-    } else {
-      // Put option: profit if current price < strike price
-      return Math.max(0, (strikePrice - currentPrice) * option.quantity * 100);
-    }
-  };
+  const optionPrice = (option: Option) => quotes.find(q => q.ticker === option.ticker)?.price;
 
   const strikePrice = quote ? quote.price * (1 + strikeOffset / 100) : 0;
   const premium = calculatePremium();
@@ -114,10 +99,9 @@ const Options = () => {
   };
 
   const handleExerciseOption = async (option: Option) => {
-    const stock = stocksData[option.ticker];
-    if (!stock) return;
-
-    const currentValue = calculateOptionValue(option);
+    const price = optionPrice(option);
+    if (!price || trade.isPending) return;
+    const currentValue = optionValue(option, price, false);
     if (currentValue <= 0) {
       toast.error('This option is out of the money!');
       return;
@@ -128,21 +112,18 @@ const Options = () => {
       // For puts, you'd sell shares at strike price
       // Simplified: just give user the profit value
       const r = await trade.mutateAsync({ action: 'option_exercise', id: option.id });
-      toast.success(`Exercised option for ${formatCurrency(r.value ?? currentValue)} profit!`);
+      toast.success(`Option exercised. ${formatCurrency(r.value ?? currentValue)} added to your cash.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to exercise option');
     }
   };
 
   const handleSellOption = async (option: Option) => {
-    const currentValue = calculateOptionValue(option);
-    const timeRemaining = new Date(option.expiration_date).getTime() - Date.now();
-    const timeValue = Math.max(0, (timeRemaining / (7 * 24 * 60 * 60 * 1000)) * Number(option.premium) * 0.3);
-    const sellPrice = currentValue + timeValue * option.quantity * 100;
+    if (trade.isPending || !optionPrice(option)) return;
 
     try {
       const r = await trade.mutateAsync({ action: 'option_sell', id: option.id });
-      toast.success(`Sold option for ${formatCurrency(r.value ?? sellPrice)}!`);
+      toast.success(`Option sold. ${formatCurrency(r.value ?? 0)} added to your cash.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to sell option');
     }
@@ -169,7 +150,7 @@ const Options = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Available Balance</p>
-                <p className="text-2xl font-bold">{formatCurrency(cashBalance)}</p>
+                <p className="text-2xl font-bold">{profile ? formatCurrency(cashBalance) : '—'}</p>
               </div>
               <DollarSign className="w-8 h-8 text-primary" />
             </div>
@@ -345,14 +326,16 @@ const Options = () => {
                     <div key={i} className="h-24 bg-muted/50 rounded-lg animate-pulse" />
                   ))}
                 </div>
+              ) : optionsError ? (
+                <div className="text-center py-8 space-y-3"><p className="text-muted-foreground">Your options could not be loaded.</p><Button variant="outline" onClick={() => void refreshOptions()}>Try again</Button></div>
               ) : activeOptions.length > 0 ? (
                 <div className="space-y-4">
                   {activeOptions.map((option) => {
-                    const optStock = stocksData[option.ticker];
-                    const currentValue = calculateOptionValue(option);
+                    const price = optionPrice(option);
+                    const currentValue = optionPositionValue(option, price);
                     const isExpired = isPast(new Date(option.expiration_date));
-                    const isInMoney = currentValue > 0;
-                    const pnl = currentValue - Number(option.purchase_price);
+                    const isInMoney = !!price && optionValue(option, price, false) > 0;
+                    const pnl = currentValue === null ? null : currentValue - Number(option.purchase_price);
 
                     return (
                       <div
@@ -384,7 +367,7 @@ const Options = () => {
                               </div>
                               <div className="text-sm text-muted-foreground">
                                 Strike: {formatCurrency(Number(option.strike_price))} | 
-                                Current: {optStock ? formatCurrency(optStock.price) : 'N/A'}
+                                Current: {price ? formatCurrency(price) : 'Unavailable'}
                               </div>
                               <div className="text-xs text-muted-foreground flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
@@ -397,12 +380,12 @@ const Options = () => {
                             <div className="text-right">
                               <div className={cn(
                                 'font-bold',
-                                pnl >= 0 ? 'text-gain' : 'text-loss'
+                                pnl === null ? 'text-muted-foreground' : pnl >= 0 ? 'text-gain' : 'text-loss'
                               )}>
-                                {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)}
+                                {pnl === null ? '—' : `${pnl >= 0 ? '+' : ''}${formatCurrency(pnl)}`}
                               </div>
                               <div className="text-sm text-muted-foreground">
-                                Value: {formatCurrency(currentValue)}
+                                Estimated sale: {currentValue === null ? '—' : formatCurrency(currentValue)}
                               </div>
                             </div>
 
@@ -411,7 +394,7 @@ const Options = () => {
                                 {isInMoney && (
                                   <Button
                                     size="sm"
-                                    disabled={trade.isPending}
+                                    disabled={trade.isPending || !price || pricesUnavailable}
                                     onClick={() => handleExerciseOption(option)}
                                     className="bg-gain hover:bg-gain/90"
                                   >
@@ -421,10 +404,10 @@ const Options = () => {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  disabled={trade.isPending}
+                                  disabled={trade.isPending || !price || pricesUnavailable}
                                   onClick={() => handleSellOption(option)}
                                 >
-                                  Sell
+                                  Sell to close
                                 </Button>
                               </div>
                             )}

@@ -37,6 +37,8 @@ export function useProfile() {
       return data;
     },
     enabled: !!user,
+    staleTime: 5000,
+    refetchInterval: 15000,
   });
 }
 

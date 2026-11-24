@@ -21,11 +21,12 @@ export function optionValue(
   o: { option_type: string; strike_price: number; quantity: number; premium: number; expiration_date: string },
   price: number,
   includeTime: boolean,
+  now = Date.now(),
 ) {
   const strike = Number(o.strike_price);
   const intrinsic = (o.option_type === "CALL" ? Math.max(0, price - strike) : Math.max(0, strike - price)) * o.quantity * 100;
   if (!includeTime) return intrinsic;
-  const remaining = Math.max(0, new Date(o.expiration_date).getTime() - Date.now());
+  const remaining = Math.max(0, new Date(o.expiration_date).getTime() - now);
   const timeValue = (remaining / (7 * 86400000)) * Number(o.premium) * 0.3;
   return intrinsic + timeValue * o.quantity * 100;
 }

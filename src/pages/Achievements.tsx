@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { achievementDifficulty } from '@/lib/xp';
+import { accountValue } from '@/lib/accountValue';
 
 // Saves newly unlocked achievements (XP by difficulty, awarded once server-side).
 const AchievementSync = ({ userId, unlocked }: { userId: string; unlocked: { id: string; name: string; description: string }[] }) => {
@@ -507,7 +508,8 @@ const Achievements = () => {
     const price = prices[holding.ticker] || Number(holding.average_cost);
     return total + (price * holding.quantity);
   }, 0) || 0;
-  const totalValue = cashBalance + portfolioValue;
+  const account = accountValue(Number(profile?.cash_balance), holdings ?? [], options ?? [], prices);
+  const totalValue = account.total ?? 0;
 
   // Calculate max trade amount
   const maxTradeAmount = transactions?.reduce((max, t) => {
@@ -580,7 +582,7 @@ const Achievements = () => {
                 </div>
               </div>
               <div className="text-right text-sm text-muted-foreground">
-                <p>Portfolio: ${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                <p>Account: {account.total === null ? '—' : account.total.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</p>
                 <p>Trades: {stats.totalTrades} | Holdings: {stats.holdingsCount}</p>
               </div>
             </div>
