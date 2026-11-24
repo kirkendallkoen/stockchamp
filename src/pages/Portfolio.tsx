@@ -64,7 +64,7 @@ const Portfolio = () => {
       <AppLayout>
         <div className="space-y-8">
           <div>
-            <h1 className="text-3xl font-bold">My Portfolio 📁</h1>
+            <h1 className="text-3xl font-bold">My Portfolio</h1>
             <p className="text-muted-foreground">Your stock holdings</p>
           </div>
           <div className="grid gap-4">
@@ -90,7 +90,7 @@ const Portfolio = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">My Portfolio 📁</h1>
+            <h1 className="text-3xl font-bold">My Portfolio</h1>
             <p className="text-muted-foreground">Your stock holdings</p>
           </div>
           <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ const Portfolio = () => {
         </div>
 
         {holdings?.length === 0 ? (
-          <Card className="shadow-lg">
+          <Card>
             <CardContent className="py-16 text-center">
               <div className="w-20 h-20 mx-auto bg-secondary rounded-full flex items-center justify-center mb-6">
                 <Briefcase className="w-10 h-10 text-muted-foreground" />
@@ -126,7 +126,7 @@ const Portfolio = () => {
         ) : (
           <>
             {/* Summary Card */}
-            <Card className="bg-gradient-to-br from-primary/10 to-accent/10 border-0 shadow-lg">
+            <Card className="border-border">
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div>
@@ -151,7 +151,7 @@ const Portfolio = () => {
             </Card>
 
             {/* Holdings List */}
-            <Card className="shadow-lg">
+            <Card>
               <CardHeader>
                 <CardTitle>Holdings ({holdings.length})</CardTitle>
               </CardHeader>

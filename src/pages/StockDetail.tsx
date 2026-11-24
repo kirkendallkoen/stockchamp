@@ -129,7 +129,7 @@ const StockDetail = () => {
         toast.success(`Removed ${stock.ticker} from watchlist`);
       } else {
         await addToWatchlist.mutateAsync({ ticker: stock.ticker, company_name: stock.name });
-        toast.success(`Added ${stock.ticker} to watchlist ⭐`);
+        toast.success(`Added ${stock.ticker} to watchlist`);
       }
     } catch (error) {
       toast.error('Failed to update watchlist');
@@ -194,7 +194,7 @@ const StockDetail = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Chart */}
           <div className="lg:col-span-2">
-            <Card className="shadow-lg">
+            <Card>
               <CardHeader>
                 <CardTitle>Price History (30 Days)</CardTitle>
               </CardHeader>
@@ -264,7 +264,7 @@ const StockDetail = () => {
 
           {/* Trade Panel */}
           <div>
-            <Card className="shadow-lg sticky top-8">
+            <Card className="sticky top-8">
               <CardHeader>
                 <CardTitle>Trade {stock.ticker}</CardTitle>
               </CardHeader>

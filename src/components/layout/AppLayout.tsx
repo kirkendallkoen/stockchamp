@@ -56,9 +56,9 @@ const navItems: { path: string; label: string; icon: typeof Bot; also?: string[]
 // Bottom tab bar (all screen sizes)
 const bottomNavItems = [
   { path: '/', label: 'Home', icon: LayoutDashboard, also: [] as string[] },
-  { path: '/stocks', label: 'Stocks & News', icon: Search, also: ['/news'] },
-  { path: '/options', label: 'Puts & Calls', icon: Target, also: [] as string[] },
-  { path: '/leagues', label: 'Leagues & Compete', icon: Users, also: ['/compete'] },
+  { path: '/stocks', label: 'Stocks &\nNews', icon: Search, also: ['/news'] },
+  { path: '/options', label: 'Puts &\nCalls', icon: Target, also: [] as string[] },
+  { path: '/leagues', label: 'Leagues &\nCompete', icon: Users, also: ['/compete'] },
   { path: '/coach', label: 'Wallie', icon: Bot, also: [] as string[] },
   { path: '/achievements', label: 'Badges', icon: Medal, also: [] as string[] },
   { path: '/profile', label: 'Profile', icon: Settings, also: [] as string[] },
@@ -100,11 +100,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Logo & Profile */}
       <div className="p-6 border-b border-border/50">
         <Link to="/" className="flex items-center gap-3" onClick={() => setMenuOpen(false)}>
-          <div className="w-10 h-10 gradient-primary rounded-md flex items-center justify-center">
-            <TrendingUp className="w-5 h-5 text-primary-foreground" />
+          <div className="w-10 h-10 bg-primary/10 border border-primary/25 rounded-md flex items-center justify-center">
+            <TrendingUp className="w-5 h-5 text-primary" />
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-bold gradient-text">StockSim</span>
+            <span className="text-xl font-bold text-foreground">StockSim</span>
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
               Paper Trading
             </span>
@@ -195,7 +195,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             <div className="w-8 h-8 bg-primary/10 border border-primary/25 rounded-md flex items-center justify-center">
               <TrendingUp className="w-4 h-4 text-primary" />
             </div>
-            <span className="text-lg font-bold gradient-text">StockSim</span>
+            <span className="text-lg font-bold text-foreground">StockSim</span>
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -259,14 +259,14 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 to={item.path}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 border-t-2 transition-colors',
+                  'relative flex min-w-0 flex-col items-center gap-1 px-0 py-2 border-t-2 transition-colors',
                   isActive ? 'text-primary border-primary' : 'text-muted-foreground border-transparent hover:text-foreground'
                 )}
               >
                 <div className="p-1.5">
                   <item.icon className="w-5 h-5" strokeWidth={1.6} />
                 </div>
-                <span className="text-[9px] sm:text-[11px] font-medium leading-tight text-center max-w-full min-h-7">
+                <span className="text-[9px] sm:text-[11px] font-medium leading-tight text-center max-w-full min-h-7 whitespace-pre-line">
                   {item.label}
                 </span>
               </Link>
@@ -279,7 +279,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             aria-label={unreadCount ? `More, ${unreadCount} unread messages` : 'More'}
             onClick={() => setMenuOpen(true)}
             className={cn(
-              'relative h-auto min-w-0 flex flex-col items-center gap-1 px-0.5 py-2 rounded-none border-t-2 border-transparent transition-colors',
+              'relative h-auto min-w-0 flex flex-col items-center gap-1 px-0 py-2 rounded-none border-t-2 border-transparent transition-colors',
               menuOpen ? 'text-primary' : 'text-muted-foreground'
             )}
           >
@@ -287,7 +287,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
               <Menu className="w-5 h-5" strokeWidth={1.6} />
               {unreadCount > 0 && <span className="absolute top-0 right-0 rounded-full bg-primary text-primary-foreground px-1 text-[9px] leading-4">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </div>
-            <span className="text-[9px] sm:text-[11px] font-medium leading-tight text-center max-w-full min-h-7">
+            <span className="text-[9px] sm:text-[11px] font-medium leading-tight text-center max-w-full min-h-7 whitespace-pre-line">
               More
             </span>
           </Button>

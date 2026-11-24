@@ -109,7 +109,10 @@ const Compete = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {trophies.map((t) => (
                   <div key={t.id} className="p-3 rounded-lg border border-border text-center">
-                    <div className="text-3xl">{['🥇', '🥈', '🥉'][t.place - 1]}</div>
+                    <div className="flex items-center justify-center gap-1.5 text-sm font-semibold">
+                      {t.place === 1 ? <Crown className="w-4 h-4 text-primary" /> : t.place === 2 ? <Medal className="w-4 h-4 text-muted-foreground" /> : <Award className="w-4 h-4 text-orange" />}
+                      {t.place === 1 ? '1st' : t.place === 2 ? '2nd' : '3rd'}
+                    </div>
                     <p className="text-sm font-semibold">{t.kind === 'weekly' ? 'Weekly' : 'Season'} #{t.place}</p>
                     <p className="text-xs text-muted-foreground">
                       {t.kind === 'weekly' ? `Week of ${new Date(t.period_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}` : seasonName(new Date(t.period_start + 'T00:00:00Z'))}

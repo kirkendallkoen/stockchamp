@@ -57,7 +57,7 @@ const Watchlist = () => {
       <AppLayout>
         <div className="space-y-8">
           <div>
-            <h1 className="text-3xl font-bold">My Watchlist ⭐</h1>
+            <h1 className="text-3xl font-bold">My Watchlist</h1>
             <p className="text-muted-foreground">Stocks you're keeping an eye on</p>
           </div>
           <div className="grid gap-4">
@@ -82,12 +82,12 @@ const Watchlist = () => {
       <div className="space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold">My Watchlist ⭐</h1>
+          <h1 className="text-3xl font-bold">My Watchlist</h1>
           <p className="text-muted-foreground">Stocks you're keeping an eye on</p>
         </div>
 
         {watchlist?.length === 0 ? (
-          <Card className="shadow-lg">
+          <Card>
             <CardContent className="py-16 text-center">
               <div className="w-20 h-20 mx-auto bg-yellow/20 rounded-full flex items-center justify-center mb-6">
                 <Star className="w-10 h-10 text-yellow" />
@@ -102,7 +102,7 @@ const Watchlist = () => {
             </CardContent>
           </Card>
         ) : (
-          <Card className="shadow-lg">
+          <Card>
             <CardHeader>
               <CardTitle>Watching ({watchlist?.length})</CardTitle>
             </CardHeader>

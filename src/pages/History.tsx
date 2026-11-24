@@ -35,7 +35,7 @@ const History = () => {
       <AppLayout>
         <div className="space-y-8">
           <div>
-            <h1 className="text-3xl font-bold">Transaction History 📜</h1>
+            <h1 className="text-3xl font-bold">Transaction History</h1>
             <p className="text-muted-foreground">Your complete trading log</p>
           </div>
           <div className="space-y-4">
@@ -70,12 +70,12 @@ const History = () => {
       <div className="space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold">Transaction History 📜</h1>
+          <h1 className="text-3xl font-bold">Transaction History</h1>
           <p className="text-muted-foreground">Your complete trading log</p>
         </div>
 
         {transactions?.length === 0 ? (
-          <Card className="shadow-lg">
+          <Card>
             <CardContent className="py-16 text-center">
               <div className="w-20 h-20 mx-auto bg-secondary rounded-full flex items-center justify-center mb-6">
                 <HistoryIcon className="w-10 h-10 text-muted-foreground" />
@@ -87,7 +87,7 @@ const History = () => {
         ) : (
           <div className="space-y-6">
             {Object.entries(groupedTransactions).map(([date, dayTransactions]) => (
-              <Card key={date} className="shadow-lg">
+              <Card key={date}>
                 <CardHeader>
                   <CardTitle className="text-lg">{date}</CardTitle>
                 </CardHeader>

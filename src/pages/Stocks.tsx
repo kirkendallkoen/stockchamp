@@ -54,7 +54,7 @@ const Stocks = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Discover Stocks 🔍</h1>
+            <h1 className="text-3xl font-bold">Discover Stocks</h1>
             <p className="text-muted-foreground">Find your next investment opportunity</p>
           </div>
           <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ const Stocks = () => {
             const isGain = stock.change >= 0;
             return (
               <Link key={stock.ticker} to={`/stocks/${stock.ticker}`}>
-                <Card className="hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-pointer group">
+                <Card className="hover:border-primary/40 transition-colors cursor-pointer group">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between mb-4">
                       <div>
