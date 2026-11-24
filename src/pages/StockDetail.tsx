@@ -7,6 +7,7 @@ import { useHoldings } from '@/hooks/useHoldings';
 import { useWatchlist, useAddToWatchlist, useRemoveFromWatchlist } from '@/hooks/useWatchlist';
 import AppLayout from '@/components/layout/AppLayout';
 import CompanyNews from '@/components/news/CompanyNews';
+import StockPriceChart from '@/components/stocks/StockPriceChart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,9 +15,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, TrendingUp, TrendingDown, Star, StarOff, Minus, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { stocksData, formatVolume } from '@/data/stocks';
-import { useStockQuote, useStockHistory } from '@/hooks/useStockApi';
+import { useStockQuote } from '@/hooks/useStockApi';
 
 const StockDetail = () => {
   const { ticker } = useParams<{ ticker: string }>();
@@ -25,7 +25,6 @@ const StockDetail = () => {
   const { data: holdings } = useHoldings();
   const { data: watchlist } = useWatchlist();
   const { data: liveQuote, isError: quoteUnavailable } = useStockQuote(ticker);
-  const { data: history } = useStockHistory(ticker, '1M');
   const trade = useTrade();
   const addToWatchlist = useAddToWatchlist();
   const removeFromWatchlist = useRemoveFromWatchlist();
@@ -78,10 +77,6 @@ const StockDetail = () => {
     );
   }
 
-  const chartData = (history?.bars ?? []).map(bar => ({
-    date: new Date(bar.date).toLocaleDateString(),
-    price: bar.price,
-  }));
   const isGain = stock.change >= 0;
   const cashBalance = profile ? Number(profile.cash_balance) : 0;
   const currentHolding = holdings?.find(h => h.ticker === stock.ticker);
@@ -195,42 +190,7 @@ const StockDetail = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Chart */}
           <div className="lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Price History (30 Days)</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[300px]">
-                  {chartData.length > 1 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData}>
-                      <XAxis dataKey="date" hide />
-                      <YAxis domain={['auto', 'auto']} hide />
-                      <Tooltip
-                        formatter={(value: number) => [formatCurrency(value), 'Price']}
-                        contentStyle={{
-                          backgroundColor: 'hsl(var(--card))',
-                          border: '1px solid hsl(var(--border))',
-                          borderRadius: '8px',
-                        }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="price"
-                        stroke={isGain ? 'hsl(var(--gain))' : 'hsl(var(--loss))'}
-                        strokeWidth={2}
-                        dot={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                  ) : (
-                    <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                      Loading price history...
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <StockPriceChart ticker={stock.ticker} />
 
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">

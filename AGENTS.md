@@ -1,4 +1,5 @@
 # Architecture rules
+- Stock price charts use Lightweight Charts with sorted, validated OHLC bars from the existing history query; candlestick and line views share one source without adding market-data requests.
 - Options purchase estimates reuse the trade function's pure pricing helper and require a fetched quote; shared math prevents preview/execution drift while server balances remain authoritative.
 - Stock, option, and league order forms share useTrade and refresh cached balances and prices after accepted or rejected orders; consistent recovery prevents stale cash after rejection.
 - All stock views share the Alpaca quote query and catalog metadata; one market-data source prevents divergent trade and valuation prices.
