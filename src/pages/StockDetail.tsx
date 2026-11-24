@@ -24,7 +24,7 @@ const StockDetail = () => {
   const { data: profile } = useProfile();
   const { data: holdings } = useHoldings();
   const { data: watchlist } = useWatchlist();
-  const { data: liveQuote } = useStockQuote(ticker);
+  const { data: liveQuote, isError: quoteUnavailable } = useStockQuote(ticker);
   const { data: history } = useStockHistory(ticker, '1M');
   const trade = useTrade();
   const addToWatchlist = useAddToWatchlist();
@@ -90,7 +90,7 @@ const StockDetail = () => {
   const maxBuyQuantity = Math.floor(cashBalance / stock.price);
   const maxSellQuantity = currentHolding?.quantity || 0;
   const buyShares = tradeMode === 'dollars' ? Math.floor(dollarAmount / stock.price) : quantity;
-  const buyCost = buyShares * stock.price;
+  const buyCost = Math.round(buyShares * stock.price * 100) / 100;
   const sellShares = tradeMode === 'dollars' ? Math.floor(dollarAmount / stock.price) : quantity;
   const sellProceeds = sellShares * stock.price;
   const maxSellDollars = maxSellQuantity * stock.price;
@@ -107,10 +107,11 @@ const StockDetail = () => {
   };
 
   const handleTrade = async () => {
+    if (trade.isPending || !liveQuote || quoteUnavailable || !profile) return;
     const side = tradeType === 'buy' ? 'BUY' : 'SELL';
     const shares = side === 'BUY' ? buyShares : sellShares;
     if (shares < 1) { toast.error(tradeMode === 'dollars' ? 'That amount buys less than one share!' : 'Enter at least 1 share!'); return; }
-    if (side === 'BUY' && buyCost > cashBalance) { toast.error('Insufficient funds!'); return; }
+    if (side === 'BUY' && buyCost > cashBalance) { toast.error('Not enough virtual cash. Reduce the order size.'); return; }
     if (side === 'SELL' && shares > maxSellQuantity) { toast.error("You don't have enough shares!"); return; }
     try {
       const r = await trade.mutateAsync({ action: 'stock', ticker: stock.ticker, company: stock.name, qty: shares, side });
@@ -366,7 +367,7 @@ const StockDetail = () => {
                         <span>{formatCurrency(stock.price)}</span>
                       </div>
                       <div className="flex justify-between text-lg font-bold">
-                        <span>Total Cost</span>
+                        <span>Estimated Cost</span>
                         <span className="text-loss">{formatCurrency(buyCost)}</span>
                       </div>
                     </div>
@@ -374,7 +375,7 @@ const StockDetail = () => {
                     <Button
                       className="w-full h-12 text-lg bg-gain hover:bg-gain/90"
                       onClick={handleTrade}
-                      disabled={buyShares < 1 || buyCost > cashBalance}
+                      disabled={buyShares < 1 || buyCost > cashBalance || trade.isPending || !liveQuote || quoteUnavailable || !profile}
                     >
                       Buy {buyShares} Share{buyShares !== 1 ? 's' : ''}
                     </Button>
@@ -469,7 +470,7 @@ const StockDetail = () => {
                         <Button
                           className="w-full h-12 text-lg bg-loss hover:bg-loss/90"
                           onClick={handleTrade}
-                          disabled={sellShares < 1 || sellShares > maxSellQuantity}
+                          disabled={sellShares < 1 || sellShares > maxSellQuantity || trade.isPending || !liveQuote || quoteUnavailable || !profile}
                         >
                           Sell {sellShares} Share{sellShares !== 1 ? 's' : ''}
                         </Button>
@@ -477,6 +478,11 @@ const StockDetail = () => {
                     )}
                   </TabsContent>
                 </Tabs>
+                <p className="text-xs text-muted-foreground" role="status">
+                  {!liveQuote || quoteUnavailable ? 'Live price unavailable. Please wait before trading.'
+                    : tradeType === 'buy' && buyCost > cashBalance ? 'Not enough virtual cash. Reduce the order size.'
+                    : 'Final cost uses the latest price when the order is placed.'}
+                </p>
 
                 {/* Cash Balance */}
                 <div className="text-center text-sm text-muted-foreground">

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTrade } from '@/hooks/useTrade';
 
 export interface Ranking { user_id: string; username: string | null; avatar_url: string | null; xp: number }
 
@@ -153,6 +154,7 @@ export function useLeague(leagueId: string | undefined) {
 
 export function useLeagueActions() {
   const qc = useQueryClient();
+  const trade = useTrade();
   const done = () => { qc.invalidateQueries({ queryKey: ['leagues'] }); qc.invalidateQueries({ queryKey: ['league'] }); qc.invalidateQueries({ queryKey: ['my-xp'] }); qc.invalidateQueries({ queryKey: ['xp-rankings'] }); };
   return {
     create: useMutation({
@@ -175,19 +177,6 @@ export function useLeagueActions() {
         if (error) throw error;
       }, onSuccess: done,
     }),
-    trade: useMutation({
-      mutationFn: async (v: { leagueId: string; ticker: string; company: string; qty: number; side: 'BUY' | 'SELL'; price: number }) => {
-        // Price is looked up by the server; v.price is only used for the on-screen check.
-        const { data, error } = await supabase.functions.invoke('trade', {
-          body: { action: 'league', leagueId: v.leagueId, ticker: v.ticker, company: v.company, qty: v.qty, side: v.side },
-        });
-        if (error) {
-          let msg = 'Trade failed';
-          try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* default */ }
-          throw new Error(msg);
-        }
-        return data?.cash;
-      }, onSuccess: done,
-    }),
+    trade,
   };
 }

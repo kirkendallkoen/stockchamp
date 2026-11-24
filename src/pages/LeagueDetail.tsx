@@ -21,7 +21,7 @@ const LeagueDetail = () => {
   const { id } = useParams();
   const { user, loading } = useAuth();
   const { data, isLoading } = useLeague(id);
-  const { prices } = useLivePrices();
+  const { prices, isError: pricesUnavailable } = useLivePrices();
   const { trade, leave } = useLeagueActions();
   const navigate = useNavigate();
   const [ticker, setTicker] = useState('AAPL');
@@ -45,11 +45,17 @@ const LeagueDetail = () => {
   const price = prices[ticker];
   const stock = stocksData[ticker];
   const start = Number(data?.league?.starting_cash ?? 1000);
+  const orderCost = Math.round((price ?? 0) * qty * 100) / 100;
+  const insufficientCash = orderCost > Number(me?.cash_balance ?? 0);
+  const ownedQuantity = myHoldings.find(h => h.ticker === ticker)?.quantity ?? 0;
 
   const doTrade = async (side: 'BUY' | 'SELL') => {
-    if (!price) return toast.error('Price not loaded yet');
+    if (trade.isPending || !id || !me) return;
+    if (!price || pricesUnavailable) return toast.error('Price not loaded yet');
+    if (side === 'BUY' && insufficientCash) return toast.error('Not enough league cash. Reduce the order size.');
+    if (side === 'SELL' && qty > ownedQuantity) return toast.error('Not enough shares in this league.');
     try {
-      await trade.mutateAsync({ leagueId: id!, ticker, company: stock?.name ?? ticker, qty, side, price });
+      await trade.mutateAsync({ action: 'league', leagueId: id, ticker, company: stock?.name ?? ticker, qty, side });
       toast.success(`${side === 'BUY' ? 'Bought' : 'Sold'} ${qty} ${ticker} · +10 XP`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Trade failed');
@@ -102,11 +108,14 @@ const LeagueDetail = () => {
               <Input type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-20" />
             </div>
             <p className="text-sm text-muted-foreground">
-              {price ? <>Price {money(price)} · Total <span className="text-foreground font-semibold">{money(price * qty)}</span></> : 'Loading live price…'}
+              {price ? <>Price {money(price)} · Estimated cost <span className="text-foreground font-semibold">{money(orderCost)}</span></> : 'Loading live price…'}
+            </p>
+            <p className="text-xs text-muted-foreground" role="status">
+              {insufficientCash ? 'Not enough league cash. Reduce the order size.' : 'Final cost uses the latest price when the order is placed.'}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => doTrade('BUY')} disabled={trade.isPending || !price}>Buy</Button>
-              <Button variant="secondary" onClick={() => doTrade('SELL')} disabled={trade.isPending || !price}>Sell</Button>
+              <Button onClick={() => doTrade('BUY')} disabled={trade.isPending || !price || pricesUnavailable || !me || insufficientCash}>Buy</Button>
+              <Button variant="secondary" onClick={() => doTrade('SELL')} disabled={trade.isPending || !price || pricesUnavailable || qty > ownedQuantity}>Sell</Button>
             </div>
             {myHoldings.length > 0 && (
               <div className="pt-2 space-y-1">

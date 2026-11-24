@@ -13,3 +13,7 @@
 # Visual polish
 - [x] Refine navigation, dashboard, friends and conversations without changing behavior.
 - [x] Verify desktop and mobile appearance.
+
+# Trade balance errors
+- [x] Align purchase estimates and balance checks across stocks, options, and leagues.
+- [x] Verify insufficient-cash recovery without changing existing trades or balances.

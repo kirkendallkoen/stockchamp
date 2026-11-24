@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { stocksData } from '@/data/stocks';
 import { useLivePrices } from '@/hooks/useStockApi';
+import { optionQuote } from '../../supabase/functions/trade/pricing';
 import OptionsTutorial from '@/components/options/OptionsTutorial';
 import { format, addDays, addWeeks, addMonths, isPast } from 'date-fns';
 
@@ -34,7 +35,7 @@ const Options = () => {
   const [strikeOffset, setStrikeOffset] = useState(0);
 
   // Real Alpaca prices keep option strikes and values honest
-  useLivePrices();
+  const { quotes, isError: pricesUnavailable } = useLivePrices();
 
   if (authLoading) {
     return (
@@ -49,6 +50,7 @@ const Options = () => {
   }
 
   const stock = stocksData[selectedTicker];
+  const quote = quotes.find(q => q.ticker === selectedTicker);
   const cashBalance = profile ? Number(profile.cash_balance) : 0;
 
   const formatCurrency = (amount: number) => {
@@ -71,27 +73,8 @@ const Options = () => {
   };
 
   const calculatePremium = () => {
-    if (!stock) return 0;
-    const basePrice = stock.price;
-    const strikePrice = basePrice * (1 + strikeOffset / 100);
-    const timeFactor = {
-      '1d': 0.5,
-      '3d': 0.8,
-      '1w': 1,
-      '2w': 1.3,
-      '1m': 1.8,
-    }[expirationPeriod] || 1;
-
-    // Simplified Black-Scholes inspired premium calculation
-    const volatility = Math.abs(stock.changePercent) + 2;
-    const moneyness = optionType === 'CALL' 
-      ? Math.max(0, basePrice - strikePrice) / basePrice
-      : Math.max(0, strikePrice - basePrice) / basePrice;
-    
-    const intrinsicValue = moneyness * basePrice;
-    const timeValue = basePrice * (volatility / 100) * timeFactor * 0.3;
-    
-    return Math.max(0.5, intrinsicValue + timeValue);
+    if (!quote) return 0;
+    return optionQuote(quote.price, quote.changePercent, optionType, strikeOffset, expirationPeriod).premium;
   };
 
   const calculateOptionValue = (option: Option) => {
@@ -110,14 +93,14 @@ const Options = () => {
     }
   };
 
-  const strikePrice = stock ? stock.price * (1 + strikeOffset / 100) : 0;
+  const strikePrice = quote ? quote.price * (1 + strikeOffset / 100) : 0;
   const premium = calculatePremium();
-  const totalCost = premium * quantity * 100; // Options are typically sold in contracts of 100
+  const totalCost = Math.round(premium * quantity * 100 * 100) / 100; // Match the server's cent-rounded contract cost.
 
   const handleBuyOption = async () => {
-    if (!stock) return;
+    if (!stock || !quote || pricesUnavailable || !profile || trade.isPending) return;
     if (totalCost > cashBalance) {
-      toast.error('Insufficient funds!');
+      toast.error('Not enough virtual cash. Reduce the number of contracts.');
       return;
     }
 
@@ -224,13 +207,13 @@ const Options = () => {
                 <div className="bg-muted/50 rounded-lg p-3">
                   <div className="flex justify-between items-center">
                     <span className="font-medium">{stock.ticker}</span>
-                    <span className="font-bold">{formatCurrency(stock.price)}</span>
+                    <span className="font-bold">{quote ? formatCurrency(quote.price) : 'Unavailable'}</span>
                   </div>
                   <div className={cn(
                     'text-sm',
                     stock.change >= 0 ? 'text-gain' : 'text-loss'
                   )}>
-                    {stock.change >= 0 ? '+' : ''}{stock.changePercent.toFixed(2)}% today
+                    {quote ? `${quote.changePercent >= 0 ? '+' : ''}${quote.changePercent.toFixed(2)}% today` : 'Waiting for a live quote'}
                   </div>
                 </div>
               )}
@@ -317,17 +300,22 @@ const Options = () => {
               <div className="bg-secondary/50 rounded-xl p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Premium per share</span>
-                  <span>{formatCurrency(premium)}</span>
+                  <span>{quote ? formatCurrency(premium) : '—'}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Contracts</span>
                   <span>{quantity} × 100 shares</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-2 border-t">
-                  <span>Total Cost</span>
-                  <span className="text-loss">{formatCurrency(totalCost)}</span>
+                  <span>Estimated Cost</span>
+                  <span className="text-loss">{quote ? formatCurrency(totalCost) : '—'}</span>
                 </div>
               </div>
+              <p className="text-xs text-muted-foreground" role="status">
+                {!quote || pricesUnavailable ? 'Live price unavailable. Please wait before trading.'
+                  : totalCost > cashBalance ? `Not enough virtual cash: this order needs ${formatCurrency(totalCost)}, but you have ${formatCurrency(cashBalance)}. Reduce the number of contracts or choose a lower-cost option.`
+                  : 'Final cost uses the latest price when the order is placed.'}
+              </p>
 
               <Button
                 className={cn(
@@ -335,9 +323,9 @@ const Options = () => {
                   optionType === 'CALL' ? 'bg-gain hover:bg-gain/90' : 'bg-loss hover:bg-loss/90'
                 )}
                 onClick={handleBuyOption}
-                disabled={totalCost > cashBalance || !stock}
+                disabled={totalCost > cashBalance || !stock || !quote || pricesUnavailable || !profile || trade.isPending}
               >
-                Buy {optionType}
+                {trade.isPending ? 'Processing…' : `Buy ${optionType}`}
               </Button>
             </CardContent>
           </Card>
@@ -423,6 +411,7 @@ const Options = () => {
                                 {isInMoney && (
                                   <Button
                                     size="sm"
+                                    disabled={trade.isPending}
                                     onClick={() => handleExerciseOption(option)}
                                     className="bg-gain hover:bg-gain/90"
                                   >
@@ -432,6 +421,7 @@ const Options = () => {
                                 <Button
                                   size="sm"
                                   variant="outline"
+                                  disabled={trade.isPending}
                                   onClick={() => handleSellOption(option)}
                                 >
                                   Sell

@@ -1,4 +1,6 @@
 # Architecture rules
+- Options purchase estimates reuse the trade function's pure pricing helper and require a fetched quote; shared math prevents preview/execution drift while server balances remain authoritative.
+- Stock, option, and league order forms share useTrade and refresh cached balances and prices after accepted or rejected orders; consistent recovery prevents stale cash after rejection.
 - All stock views share the Alpaca quote query and catalog metadata; one market-data source prevents divergent trade and valuation prices.
 - Alpaca credentials and HTTP calls stay in a read-only Cloud function; it must never call brokerage order endpoints or mutate application data.
 - Every virtual trade (stocks, options, league trades) goes through the `trade` Cloud function, which prices it server-side via stock-api and calls service-role-only `srv_*` DB functions; clients cannot write cash, holdings, transactions or options, so prices and balances cannot be faked.

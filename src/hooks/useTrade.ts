@@ -16,10 +16,14 @@ export function useTrade() {
       if (error) {
         let msg = 'Trade failed';
         try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* keep default */ }
-        throw new Error(msg);
+        throw new Error(msg === 'Insufficient funds' || msg === 'Not enough league cash'
+          ? `Not enough ${msg === 'Not enough league cash' ? 'league' : 'virtual'} cash at the latest price. Your balance and prices are refreshing; reduce the order size and try again.`
+          : msg);
       }
       return data as { cash: number; price?: number; premium?: number; value?: number };
     },
     onSuccess: () => qc.invalidateQueries(),
+    // Re-read authoritative balances and quotes after rejected orders too.
+    onError: () => qc.invalidateQueries(),
   });
 }
