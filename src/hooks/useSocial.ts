@@ -11,7 +11,7 @@ export function useFollows() {
       const { data, error } = await supabase.from('player_follows').select('*');
       if (error) throw error;
       const ids = [...new Set((data ?? []).map(f => f.follower_id === user.id ? f.following_id : f.follower_id))];
-      const profiles = ids.length ? await supabase.from('profiles').select('user_id, username, avatar_url').in('user_id', ids) : { data: [], error: null };
+      const profiles = ids.length ? await supabase.rpc('get_player_profiles', { _user_ids: ids }) : { data: [], error: null };
       if (profiles.error) throw profiles.error;
       return {
         following: (profiles.data ?? []).filter(p => data?.some(f => f.follower_id === user.id && f.following_id === p.user_id)),

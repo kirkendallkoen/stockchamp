@@ -30,10 +30,9 @@ export function useLeaderboard() {
   return useQuery({
     queryKey: ['leaderboard', quotes.length > 0 ? 'live' : 'pending'],
     queryFn: async (): Promise<LeaderboardEntry[]> => {
-      // Fetch all profiles
+      // Fetch leaderboard profiles via scoped RPC
       const { data: profiles, error: profilesError } = await supabase
-        .from('profiles')
-        .select('id, user_id, username, avatar_url, cash_balance, created_at');
+        .rpc('get_leaderboard_profiles');
 
       if (profilesError) throw profilesError;
 

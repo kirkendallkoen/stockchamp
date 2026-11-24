@@ -30,9 +30,9 @@ const Messages = () => {
     queryKey: ['message-person', validId], enabled: !!validId && !!user,
     queryFn: async () => {
       if (!validId) return null;
-      const { data, error } = await supabase.from('profiles').select('username, avatar_url').eq('user_id', validId).maybeSingle();
+      const { data, error } = await supabase.rpc('get_player_profiles', { _user_ids: [validId] });
       if (error) throw error;
-      return data;
+      return data?.[0] ?? null;
     },
   });
   useEffect(() => { setText(''); }, [validId]);

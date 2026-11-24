@@ -57,7 +57,7 @@ export function useFriends() {
       if (error) throw error;
       const ids = (data ?? []).map((f) => (f.requester_id === user!.id ? f.addressee_id : f.requester_id));
       const { data: profiles } = ids.length
-        ? await supabase.from('profiles').select('user_id, username, avatar_url').in('user_id', ids)
+        ? await supabase.rpc('get_player_profiles', { _user_ids: ids })
         : { data: [] };
       return (data ?? []).map((f) => {
         const other = f.requester_id === user!.id ? f.addressee_id : f.requester_id;
@@ -74,10 +74,10 @@ export function useSearchPlayers(term: string) {
     queryKey: ['player-search', term],
     enabled: !!user && term.trim().length >= 2,
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('user_id, username, avatar_url')
-        .ilike('username', `%${term.trim().replace(/[%_]/g, '')}%`).neq('user_id', user!.id).limit(10);
+      const cleaned = term.trim().replace(/[%_]/g, '');
+      const { data, error } = await supabase.rpc('get_player_profiles', { _search: cleaned });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).filter((p) => p.user_id !== user!.id).slice(0, 10);
     },
   });
 }
@@ -144,7 +144,7 @@ export function useLeague(leagueId: string | undefined) {
       if (l.error) throw l.error;
       const ids = (m.data ?? []).map((x) => x.user_id);
       const { data: profiles } = ids.length
-        ? await supabase.from('profiles').select('user_id, username, avatar_url').in('user_id', ids)
+        ? await supabase.rpc('get_player_profiles', { _user_ids: ids })
         : { data: [] };
       return { league: l.data, members: m.data ?? [], holdings: h.data ?? [], profiles: profiles ?? [] };
     },

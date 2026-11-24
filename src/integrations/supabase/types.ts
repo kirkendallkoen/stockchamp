@@ -778,12 +778,31 @@ export type Database = {
         Args: { _description: string; _is_public: boolean; _name: string }
         Returns: string
       }
+      get_leaderboard_profiles: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          cash_balance: number
+          created_at: string
+          id: string
+          user_id: string
+          username: string
+        }[]
+      }
       get_league_by_code: {
         Args: { _code: string }
         Returns: {
           description: string
           id: string
           name: string
+        }[]
+      }
+      get_player_profiles: {
+        Args: { _search?: string; _user_ids?: string[] }
+        Returns: {
+          avatar_url: string
+          user_id: string
+          username: string
         }[]
       }
       is_league_member: {
