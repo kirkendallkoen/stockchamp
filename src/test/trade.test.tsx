@@ -39,4 +39,21 @@ describe('trade balance recovery', () => {
     expect(q.premium).toBe(3);
     expect(q.premium * 2 * 100).toBe(600);
   });
+  it('submits only one order when a second click happens before the first finishes', async () => {
+    invoke.mockClear();
+    const client = new QueryClient();
+    let finish: (value: unknown) => void = () => {};
+    invoke.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+    const { result } = renderHook(() => useTrade(), { wrapper });
+    await act(async () => {
+      const first = result.current.mutateAsync(orders[1]);
+      const second = result.current.mutateAsync(orders[1]);
+      await expect(second).rejects.toThrow('already processing');
+      expect(invoke).toHaveBeenCalledTimes(1);
+      finish({ data: { cash: 800 }, error: null });
+      await expect(first).resolves.toEqual({ cash: 800 });
+    });
+    client.clear();
+  });
 });

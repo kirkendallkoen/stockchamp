@@ -1,4 +1,4 @@
-import { useTransactions } from '@/hooks/useTransactions';
+import { useTradeActivity } from '@/hooks/useTradeActivity';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, TrendingUp, TrendingDown, History } from 'lucide-react';
@@ -7,7 +7,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 const RecentTransactions = () => {
-  const { data: transactions, isLoading } = useTransactions();
+  const { data: transactions, isLoading, isError, refetch } = useTradeActivity();
 
   const recentTransactions = transactions?.slice(0, 5) || [];
 
@@ -43,6 +43,8 @@ const RecentTransactions = () => {
       </Card>
     );
   }
+
+  if (isError) return <Card><CardHeader><CardTitle>Recent Activity</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-muted-foreground">Activity could not be loaded.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></CardContent></Card>;
 
   if (recentTransactions.length === 0) {
     return (
@@ -86,7 +88,7 @@ const RecentTransactions = () => {
             return (
               <div
                 key={transaction.id}
-                className="flex items-center justify-between p-3 bg-secondary/30 rounded-xl"
+                className="flex flex-wrap items-center justify-between gap-3 p-3 bg-secondary/30 rounded-xl"
               >
                 <div className="flex items-center gap-3">
                   <div className={cn(
@@ -101,10 +103,10 @@ const RecentTransactions = () => {
                   </div>
                   <div>
                     <p className="font-semibold">
-                      {isBuy ? 'Bought' : 'Sold'} {transaction.ticker}
+                      {isBuy ? 'Bought' : transaction.transaction_type === 'EXERCISED' ? 'Exercised' : 'Sold'} {transaction.ticker} {transaction.option_type}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {transaction.quantity} shares • {format(new Date(transaction.created_at), 'MMM d, h:mm a')}
+                      {transaction.quantity} {transaction.unit} • {format(new Date(transaction.created_at), 'MMM d, h:mm a')}
                     </p>
                   </div>
                 </div>

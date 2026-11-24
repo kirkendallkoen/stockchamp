@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { generateResponse, GatewayError } from "npm:@lovable.dev/ai-gateway";
+import { optionValue } from "../_shared/optionsPricing.ts";
 
 // AI trading coach: answers questions using the player's own virtual portfolio
 // and real quotes (via the read-only stock-api). Never places trades.
@@ -36,10 +37,12 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json());
     if (!parsed.success) return json({ error: "Invalid request" }, 400);
 
-    const [{ data: profile }, { data: holdings }] = await Promise.all([
+    const [{ data: profile, error: profileError }, { data: holdings, error: holdingsError }, { data: options, error: optionsError }] = await Promise.all([
       db.from("profiles").select("cash_balance").eq("user_id", userId).maybeSingle(),
       db.from("holdings").select("ticker, company_name, quantity, average_cost").eq("user_id", userId),
+      db.from("options").select("ticker, option_type, strike_price, quantity, premium, expiration_date, created_at, entry_price, status").eq("user_id", userId).eq("status", "ACTIVE"),
     ]);
+    if (profileError || holdingsError || optionsError || !profile) return json({ error: "Your portfolio could not be loaded. Please try again." }, 503);
 
     const api = async (body: Record<string, unknown>) => {
       try {
@@ -55,7 +58,8 @@ Deno.serve(async (req) => {
     const mentioned = [...new Set((lastUser.match(/\$?\b[A-Za-z]{1,5}\b/g) ?? [])
       .filter((w) => w.startsWith("$") || (w === w.toUpperCase() && w.length >= 2))
       .map((w) => w.replace("$", "").toUpperCase()).filter((w) => !STOP.has(w)))].slice(0, 10);
-    const held = (holdings ?? []).map((h) => h.ticker);
+    const activeOptions = (options ?? []).filter(o => Date.parse(o.expiration_date) > Date.now());
+    const held = [...(holdings ?? []).map((h) => h.ticker), ...activeOptions.map(o => o.ticker)];
     const all = [...new Set([...held, ...mentioned, ...MARKET])].slice(0, 150);
     const focus = [...new Set([...mentioned, ...held])].slice(0, 10);
 
@@ -74,12 +78,16 @@ Deno.serve(async (req) => {
       return `- ${h.ticker} (${h.company_name}): ${h.quantity} sh @ avg $${Number(h.average_cost).toFixed(2)}${pl}`;
     });
     const ranked = Object.entries(quotes).filter(([t]) => MARKET.includes(t)).sort((x, y) => y[1].changePercent - x[1].changePercent);
+    const optionLines = activeOptions.map(o => {
+      const price = quotes[o.ticker]?.price;
+      return `- ${o.ticker} ${o.option_type}: ${o.quantity} contracts, strike $${Number(o.strike_price).toFixed(2)}, expires ${o.expiration_date}, estimated sale value ${price ? `$${optionValue(o, price, true).toFixed(2)}` : "unavailable"}`;
+    });
     const headlines = (news?.articles ?? []).slice(0, 10).map((n: { headline: string; source: string; createdAt: string; symbols: string[] }) =>
       `- [${n.createdAt?.slice(0, 16).replace("T", " ")} UTC] ${n.headline} (${n.source}${n.symbols?.length ? `; ${n.symbols.slice(0, 4).join(", ")}` : ""})`);
 
     const context = [
       `Current time: ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC. Market is ${clock?.isOpen ? "OPEN" : clock ? "CLOSED (trades only allowed when open)" : "status unknown"}.`,
-      `Player portfolio:\nCash: $${Number(profile?.cash_balance ?? 0).toFixed(2)}\nHoldings:\n${lines.join("\n") || "- none"}`,
+      `Player portfolio:\nAvailable cash: $${Number(profile.cash_balance).toFixed(2)} (not total account value).\nStock holdings:\n${lines.join("\n") || "- none"}\nActive options:\n${optionLines.join("\n") || "- none"}\nTotal account value includes cash, stocks and estimated active-option sale values; do not count sold, exercised or expired options again. The simulator executes option purchases and sales directly during market hours; no other player must buy them.`,
       mentioned.length ? `Tickers the player asked about (live):\n${mentioned.map(fmtQ).join("\n")}` : "",
       `Top gainers today (from ${ranked.length} popular stocks):\n${ranked.slice(0, 5).map(([t]) => fmtQ(t)).join("\n")}`,
       `Biggest decliners today:\n${ranked.slice(-5).reverse().map(([t]) => fmtQ(t)).join("\n")}`,

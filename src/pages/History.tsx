@@ -1,5 +1,6 @@
 import { useAuth } from '@/contexts/AuthContext';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useTradeActivity } from '@/hooks/useTradeActivity';
+import { Button } from '@/components/ui/button';
 import { Navigate } from 'react-router-dom';
 import AppLayout from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { cn } from '@/lib/utils';
 
 const History = () => {
   const { user, loading: authLoading } = useAuth();
-  const { data: transactions, isLoading: transactionsLoading } = useTransactions();
+  const { data: transactions, isLoading: transactionsLoading, isError, refetch } = useTradeActivity();
 
   if (authLoading) {
     return (
@@ -74,7 +75,7 @@ const History = () => {
           <p className="text-muted-foreground">Your complete trading log</p>
         </div>
 
-        {transactions?.length === 0 ? (
+        {isError ? <div className="space-y-3"><p className="text-muted-foreground">Trade history could not be loaded.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></div> : transactions?.length === 0 ? (
           <Card>
             <CardContent className="py-16 text-center">
               <div className="w-20 h-20 mx-auto bg-secondary rounded-full flex items-center justify-center mb-6">
@@ -99,7 +100,7 @@ const History = () => {
                       return (
                         <div
                           key={transaction.id}
-                          className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl"
+                          className="flex flex-wrap items-center justify-between gap-3 p-4 bg-secondary/30 rounded-xl"
                         >
                           <div className="flex items-center gap-4">
                             <div className={cn(
@@ -114,10 +115,10 @@ const History = () => {
                             </div>
                             <div>
                               <p className="font-bold text-lg">
-                                {isBuy ? 'Bought' : 'Sold'} {transaction.ticker}
+                                {isBuy ? 'Bought' : transaction.transaction_type === 'EXERCISED' ? 'Exercised' : 'Sold'} {transaction.ticker} {transaction.option_type}
                               </p>
                               <p className="text-sm text-muted-foreground">
-                                {transaction.quantity} shares @ {formatCurrency(Number(transaction.price_per_share))}
+                                {transaction.quantity} {transaction.unit}{transaction.unit === 'shares' || isBuy ? ` @ ${formatCurrency(Number(transaction.price_per_share))}` : ''}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">
                                 {format(new Date(transaction.created_at), 'h:mm a')}
@@ -136,7 +137,7 @@ const History = () => {
                               'text-xs px-2 py-1 rounded-full',
                               isBuy ? 'bg-gain/20 text-gain' : 'bg-loss/20 text-loss'
                             )}>
-                              {isBuy ? 'BUY' : 'SELL'}
+                              {transaction.transaction_type}
                             </span>
                           </div>
                         </div>

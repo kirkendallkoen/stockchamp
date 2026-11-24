@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     if (body.action === "option_buy") {
       const q = await livePrice(auth, body.ticker);
       const o = optionQuote(q.price, q.changePercent, body.type, body.strikeOffset, body.period);
-      rpc = await admin.rpc("srv_option_buy", { _user: userId, _ticker: body.ticker, _company: body.company, _type: body.type, _strike: o.strike, _premium: o.premium, _qty: body.qty, _expires: o.expires.toISOString() });
+      rpc = await admin.rpc("srv_option_buy_v2", { _user: userId, _ticker: body.ticker, _company: body.company, _type: body.type, _strike: o.strike, _premium: o.premium, _qty: body.qty, _expires: o.expires.toISOString(), _entry_price: q.price });
       if (rpc.error) return json({ error: rpc.error.message }, 400);
       return json({ cash: rpc.data, premium: o.premium });
     }

@@ -16,10 +16,10 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { stocksData } from '@/data/stocks';
 import { useLivePrices } from '@/hooks/useStockApi';
-import { optionQuote, optionValue } from '../../supabase/functions/trade/pricing';
+import { optionQuote, optionValue, PERIODS } from '../../supabase/functions/trade/pricing';
 import { optionPositionValue } from '@/lib/accountValue';
 import OptionsTutorial from '@/components/options/OptionsTutorial';
-import { format, addDays, addWeeks, addMonths, isPast } from 'date-fns';
+import { format, isPast } from 'date-fns';
 
 const Options = () => {
   const { user, loading: authLoading } = useAuth();
@@ -60,15 +60,7 @@ const Options = () => {
   };
 
   const getExpirationDate = () => {
-    const now = new Date();
-    switch (expirationPeriod) {
-      case '1d': return addDays(now, 1);
-      case '3d': return addDays(now, 3);
-      case '1w': return addWeeks(now, 1);
-      case '2w': return addWeeks(now, 2);
-      case '1m': return addMonths(now, 1);
-      default: return addWeeks(now, 1);
-    }
+    return new Date(Date.now() + (PERIODS[expirationPeriod] ?? PERIODS['1w']).days * 86400000);
   };
 
   const calculatePremium = () => {
@@ -229,11 +221,11 @@ const Options = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="-10">-10% (Deep ITM)</SelectItem>
-                    <SelectItem value="-5">-5% (ITM)</SelectItem>
+                    <SelectItem value="-10">-10% (Deep {optionType === 'CALL' ? 'ITM' : 'OTM'})</SelectItem>
+                    <SelectItem value="-5">-5% ({optionType === 'CALL' ? 'ITM' : 'OTM'})</SelectItem>
                     <SelectItem value="0">0% (ATM)</SelectItem>
-                    <SelectItem value="5">+5% (OTM)</SelectItem>
-                    <SelectItem value="10">+10% (Deep OTM)</SelectItem>
+                    <SelectItem value="5">+5% ({optionType === 'CALL' ? 'OTM' : 'ITM'})</SelectItem>
+                    <SelectItem value="10">+10% (Deep {optionType === 'CALL' ? 'OTM' : 'ITM'})</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-1">

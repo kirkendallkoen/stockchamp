@@ -10,6 +10,7 @@ export interface Option {
   option_type: 'CALL' | 'PUT';
   strike_price: number;
   premium: number;
+  entry_price: number | null;
   quantity: number;
   expiration_date: string;
   status: 'ACTIVE' | 'EXERCISED' | 'EXPIRED' | 'SOLD';

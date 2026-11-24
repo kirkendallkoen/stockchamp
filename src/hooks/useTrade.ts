@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useRef } from 'react';
 
 export type TradeRequest =
   | { action: 'stock'; ticker: string; company: string; qty: number; side: 'BUY' | 'SELL' }
@@ -10,8 +11,12 @@ export type TradeRequest =
 /** Every virtual trade is priced and saved by the server. */
 export function useTrade() {
   const qc = useQueryClient();
+  const inFlight = useRef(false);
   return useMutation({
     mutationFn: async (req: TradeRequest) => {
+      if (inFlight.current) throw new Error('An order is already processing. Please wait.');
+      inFlight.current = true;
+      try {
       const { data, error } = await supabase.functions.invoke('trade', { body: req });
       if (error) {
         let msg = 'Trade failed';
@@ -21,6 +26,9 @@ export function useTrade() {
           : msg);
       }
       return data as { cash: number; price?: number; premium?: number; value?: number };
+      } finally {
+        inFlight.current = false;
+      }
     },
     onSuccess: () => qc.invalidateQueries(),
     // Re-read authoritative balances and quotes after rejected orders too.

@@ -25,4 +25,5 @@
 # Account values and options trades
 - [ ] Reconcile cash with recorded trades and correct inconsistent account-value displays.
 - [ ] Fix both puts/calls buying and selling failures, preserving all settled records.
+- [ ] Correct immediate option resale losses and inconsistent expiration-based pricing for future trades.
 - [ ] Verify balances and options end-to-end with signed-in accounts.

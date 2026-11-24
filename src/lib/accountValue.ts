@@ -4,6 +4,7 @@ interface StockPosition { ticker: string; quantity: number; average_cost: number
 export interface OptionPosition {
   ticker: string; option_type: string; strike_price: number; quantity: number;
   premium: number; expiration_date: string; status: string; purchase_price: number;
+  created_at?: string; entry_price?: number | null;
 }
 export const roundMoney = (value: number) => Math.round(value * 100) / 100;
 

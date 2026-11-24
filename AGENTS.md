@@ -1,4 +1,9 @@
 # Architecture rules
+- Account totals include cash, stocks and unexpired active-option sale estimates using the trade pricing helper; leaderboard totals use a private-position aggregate RPC and never change stored cash.
+- Pure helpers used by multiple Cloud functions live in functions/_shared so every deployment bundles them; trade/pricing re-exports the shared option calculations for existing callers.
+- New option purchases store the server's underlying entry price; resale combines current intrinsic value with initial premium time value decayed over the actual contract duration, mirrored in leaderboard estimates without rewriting settled records.
+- Activity views merge stock transactions and option purchase/closure records for display only; one timeline explains cash changes without rewriting settled records.
+- Trade submission uses a synchronous in-flight lock in addition to disabled controls; rapid clicks cannot submit duplicate orders from a form.
 - Stock price charts use Lightweight Charts with sorted, validated OHLC bars from the existing history query; candlestick and line views share one source without adding market-data requests.
 - Options purchase estimates reuse the trade function's pure pricing helper and require a fetched quote; shared math prevents preview/execution drift while server balances remain authoritative.
 - Stock, option, and league order forms share useTrade and refresh cached balances and prices after accepted or rejected orders; consistent recovery prevents stale cash after rejection.

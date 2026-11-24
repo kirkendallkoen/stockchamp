@@ -57,6 +57,13 @@
       "when": 1795550184752,
       "tag": "0007_leaderboard_account_values",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795550582379,
+      "tag": "0008_consistent_option_resale_pricing",
+      "breakpoints": true
     }
   ]
 }

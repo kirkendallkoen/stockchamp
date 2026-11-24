@@ -396,6 +396,7 @@ export type Database = {
         Row: {
           company_name: string
           created_at: string
+          entry_price: number | null
           expiration_date: string
           id: string
           option_type: string
@@ -412,6 +413,7 @@ export type Database = {
         Insert: {
           company_name: string
           created_at?: string
+          entry_price?: number | null
           expiration_date: string
           id?: string
           option_type: string
@@ -428,6 +430,7 @@ export type Database = {
         Update: {
           company_name?: string
           created_at?: string
+          entry_price?: number | null
           expiration_date?: string
           id?: string
           option_type?: string
@@ -877,6 +880,20 @@ export type Database = {
       srv_option_buy: {
         Args: {
           _company: string
+          _expires: string
+          _premium: number
+          _qty: number
+          _strike: number
+          _ticker: string
+          _type: string
+          _user: string
+        }
+        Returns: number
+      }
+      srv_option_buy_v2: {
+        Args: {
+          _company: string
+          _entry_price: number
           _expires: string
           _premium: number
           _qty: number
