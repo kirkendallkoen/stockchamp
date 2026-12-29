@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -23,6 +23,7 @@ export type Database = {
           unlocked_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_name: string
           achievement_type: string
@@ -50,6 +51,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -84,6 +86,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -109,6 +112,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -164,6 +168,7 @@ export type Database = {
           requester_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           addressee_id: string
           created_at?: string
@@ -191,6 +196,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           average_cost: number
           company_name: string
@@ -223,6 +229,7 @@ export type Database = {
           ticker: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           average_cost: number
           company_name: string
@@ -259,6 +266,7 @@ export type Database = {
           league_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cash_balance?: number
           id?: string
@@ -291,6 +299,7 @@ export type Database = {
           league_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -327,6 +336,7 @@ export type Database = {
           transaction_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -370,6 +380,7 @@ export type Database = {
           owner_id: string | null
           starting_cash: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -410,6 +421,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           created_at?: string
@@ -452,6 +464,7 @@ export type Database = {
           blocker_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -500,6 +513,7 @@ export type Database = {
           following_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -552,6 +566,7 @@ export type Database = {
           reported_id: string
           reporter_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string
@@ -609,6 +624,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           cash_balance?: number
@@ -641,6 +657,7 @@ export type Database = {
           transaction_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           created_at?: string
@@ -675,6 +692,7 @@ export type Database = {
           user_id: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -703,6 +721,7 @@ export type Database = {
           ticker: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           created_at?: string
@@ -727,6 +746,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -754,6 +774,7 @@ export type Database = {
           user_id: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           cash_balance?: number | null
@@ -776,13 +797,13 @@ export type Database = {
     Functions: {
       achievement_xp: { Args: { _type: string }; Returns: number }
       can_direct_message: { Args: { _other: string }; Returns: boolean }
-      claim_trophies: { Args: never; Returns: undefined }
+      claim_trophies: { Args: Record<PropertyKey, never>; Returns: undefined }
       create_league: {
         Args: { _description: string; _is_public: boolean; _name: string }
         Returns: string
       }
       get_leaderboard_profiles: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           cash_balance: number
@@ -844,7 +865,7 @@ export type Database = {
       leave_league: { Args: { _league_id: string }; Returns: undefined }
       mark_conversation_read: { Args: { _other: string }; Returns: undefined }
       my_message_inbox: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           body: string
@@ -855,7 +876,7 @@ export type Database = {
         }[]
       }
       my_unread_messages: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           other_id: string
           unread: number
