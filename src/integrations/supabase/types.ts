@@ -44,6 +44,7 @@ export type Database = {
       }
       coach_messages: {
         Row: {
+          attachment: Json | null
           content: string
           created_at: string
           id: string
@@ -53,6 +54,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment?: Json | null
           content: string
           created_at?: string
           id?: string
@@ -61,6 +63,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          attachment?: Json | null
           content?: string
           created_at?: string
           id?: string
@@ -105,6 +108,7 @@ export type Database = {
       }
       direct_messages: {
         Row: {
+          attachment: Json | null
           body: string
           created_at: string
           id: string
@@ -114,6 +118,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment?: Json | null
           body: string
           created_at?: string
           id?: string
@@ -122,6 +127,7 @@ export type Database = {
           sender_id: string
         }
         Update: {
+          attachment?: Json | null
           body?: string
           created_at?: string
           id?: string
@@ -939,6 +945,10 @@ export type Database = {
           _user: string
         }
         Returns: number
+      }
+      valid_chat_attachment: {
+        Args: { _attachment: Json; _owner: string; _recipient?: string }
+        Returns: boolean
       }
       xp_rankings: {
         Args: { _friends_only: boolean; _period: string }

@@ -10,8 +10,10 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { ChatMedia, ChatMediaPicker } from '@/components/chat/ChatMedia';
+import { uploadChatMedia, discardChatMedia, attachmentLabel, parseAttachment, type MediaDraft, type ChatAttachment } from '@/lib/chatMedia';
 
-type Msg = { role: 'user' | 'assistant'; content: string };
+type Msg = { role: 'user' | 'assistant'; content: string; attachment?: ChatAttachment | null };
 type Thread = { id: string; title: string; updated_at: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -32,6 +34,8 @@ const Coach = () => {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [media, setMedia] = useState<MediaDraft>(null);
+  const askLock = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -49,13 +53,14 @@ const Coach = () => {
     queryKey: ['coach-messages', threadId],
     enabled: !!user && !!threadId,
     queryFn: async () => {
-      const { data, error } = await db.from('coach_messages').select('role,content').eq('thread_id', threadId).order('created_at');
+      const { data, error } = await db.from('coach_messages').select('role,content,attachment').eq('thread_id', threadId).order('created_at');
       if (error) throw error;
-      return data as Msg[];
+      return data.map((m: Msg) => ({ ...m, attachment: parseAttachment(m.attachment) })) as Msg[];
     },
   });
 
   useEffect(() => { setMessages(threadId ? history.data ?? [] : []); setError(''); }, [threadId, history.data]);
+  useEffect(() => { setMedia(null); setText(''); }, [threadId]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, loading]);
   useEffect(() => { if (!loading) inputRef.current?.focus(); }, [loading, threadId]);
 
@@ -63,24 +68,34 @@ const Coach = () => {
   if (!user) return <Navigate to="/auth" replace />;
 
   const save = async (tid: string, m: Msg) => {
-    const { error } = await db.from('coach_messages').insert({ thread_id: tid, user_id: user.id, role: m.role, content: m.content });
+    const { error } = await db.from('coach_messages').insert({ thread_id: tid, user_id: user.id, role: m.role, content: m.content, attachment: m.attachment ?? null });
     if (error) throw error;
   };
 
   const ask = async (q: string) => {
     const question = q.trim();
-    if (!question || loading) return;
+    if ((!question && !media) || askLock.current) return;
+    askLock.current = true;
     const prev = messages;
-    const next = [...prev, { role: 'user' as const, content: question }];
-    setMessages(next); setText(''); setError(''); setLoading(true);
+    let next = prev;
+    let attachment: ChatAttachment | null = null;
+    let tid = threadId;
+    let saved = false;
+    setError(''); setLoading(true);
     try {
-      let tid = threadId;
+      attachment = await uploadChatMedia(media, user.id);
+      const content = question || (attachment?.kind === 'image' ? 'What can you tell me about this image?' : attachment ? `[${attachmentLabel(attachment)}]` : '');
+      next = [...prev, { role: 'user' as const, content, attachment }];
+      setMessages(next);
       if (!tid) {
-        const { data, error } = await db.from('coach_threads').insert({ user_id: user.id, title: question.slice(0, 60) }).select('id').single();
+        const { data, error } = await db.from('coach_threads').insert({ user_id: user.id, title: content.slice(0, 60) }).select('id').single();
         if (error) throw error;
         tid = data.id as string;
       }
       await save(tid, next[next.length - 1]);
+      saved = true; setText(''); setMedia(null);
+      qc.setQueryData(['coach-messages', tid], next);
+      qc.invalidateQueries({ queryKey: ['coach-threads'] });
       const { data, error: err } = await supabase.functions.invoke('ai-coach', { body: { messages: next.slice(-20) } });
       if (err || !data?.reply) throw new Error(data?.error ?? 'Wallie is unavailable right now. Try again.');
       const reply = { role: 'assistant' as const, content: data.reply as string };
@@ -91,16 +106,23 @@ const Coach = () => {
       qc.invalidateQueries({ queryKey: ['coach-threads'] });
       if (tid !== threadId) navigate(`/coach/${tid}`, { replace: !threadId });
     } catch (e) {
+      if (!saved) await discardChatMedia(attachment);
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
-      setMessages(prev); setText(question);
+      setMessages(saved ? next : prev);
+      if (!saved) setText(question);
+      if (saved && tid && tid !== threadId) navigate(`/coach/${tid}`, { replace: true });
     } finally {
+      askLock.current = false;
       setLoading(false);
     }
   };
 
   const remove = async (id: string) => {
+    const files = await db.from('coach_messages').select('attachment').eq('thread_id', id);
+    if (files.error) return toast.error('Could not delete chat');
     const { error } = await db.from('coach_threads').delete().eq('id', id);
     if (error) return toast.error('Could not delete chat');
+    await Promise.all(files.data.map((m: { attachment: unknown }) => discardChatMedia(parseAttachment(m.attachment))));
     qc.invalidateQueries({ queryKey: ['coach-threads'] });
     if (id === threadId) navigate('/coach');
   };
@@ -148,17 +170,21 @@ const Coach = () => {
                 )}
                 {messages.map((m, i) => (
                   <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-                    <div className={cn('max-w-[85%] rounded-md px-3 py-2 text-sm whitespace-pre-wrap break-words',
-                      m.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>{m.content}</div>
+                    <div className={cn('max-w-[85%] min-w-0 rounded-md px-3 py-2 text-sm whitespace-pre-wrap break-words',
+                      m.role === 'user' ? 'bg-primary/10 border border-primary/20 text-foreground' : 'bg-muted text-foreground')}><ChatMedia value={m.attachment} />{!m.attachment || !m.content.startsWith('[') ? <p>{m.content}</p> : null}</div>
                   </div>
                 ))}
                 {loading && <p className="text-sm text-muted-foreground">Wallie is thinking…</p>}
                 <div ref={endRef} />
               </div>
               {error && <p className="text-sm text-loss">{error}</p>}
-              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-                <Input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Ask Wallie anything about trading…" />
-                <Button type="submit" size="icon" disabled={loading || !text.trim()} aria-label="Ask"><Send className="w-4 h-4" /></Button>
+              <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+                <ChatMediaPicker value={media} onChange={setMedia} disabled={loading || history.isLoading} />
+                <div className="flex gap-2">
+                <Input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} disabled={loading || history.isLoading} maxLength={2000} aria-label="Ask Wallie" placeholder="Ask Wallie anything about trading…" className="min-w-0" />
+                <Button type="submit" size="icon" className="shrink-0" disabled={loading || history.isLoading || (!text.trim() && !media)} aria-label="Ask"><Send className="w-4 h-4" /></Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">Images sent here are shared with Wallie for analysis. GIFs play in chat; Wallie does not analyze their animation.</p>
               </form>
             </CardContent>
           </Card>

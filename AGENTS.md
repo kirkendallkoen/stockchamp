@@ -1,4 +1,5 @@
 # Architecture rules
+- Chat attachments use private chat-media Storage paths bound to the uploader and conversation; shared attachment validation and owner-checked Wallie downloads prevent cross-chat access and arbitrary image URLs.
 - Account totals include cash, stocks and unexpired active-option sale estimates using the trade pricing helper; leaderboard totals use a private-position aggregate RPC and never change stored cash.
 - Pure helpers used by multiple Cloud functions live in functions/_shared so every deployment bundles them; trade/pricing re-exports the shared option calculations for existing callers.
 - New option purchases store the server's underlying entry price; resale combines current intrinsic value with initial premium time value decayed over the actual contract duration, mirrored in leaderboard estimates without rewriting settled records.

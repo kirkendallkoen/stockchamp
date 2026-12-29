@@ -27,3 +27,7 @@
 - [ ] Fix both puts/calls buying and selling failures, preserving all settled records.
 - [ ] Correct immediate option resale losses and inconsistent expiration-based pricing for future trades.
 - [ ] Verify balances and options end-to-end with signed-in accounts.
+# Chat media
+- [ ] Add private image/GIF uploads and a built-in sticker picker to Wallie and friend chats.
+- [ ] Save attachments with existing messages and let Wallie understand uploaded images.
+- [ ] Verify uploads, saved playback, and participant-only access.
