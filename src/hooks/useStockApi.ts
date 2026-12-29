@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { invokeStockApi, retryMarketData } from '@/lib/stockApi';
 import {
   getAllStocks,
   getLastQuoteUpdate,
@@ -28,13 +29,8 @@ interface SearchResult {
 // Every ticker the app can trade. One Alpaca call prices all of them.
 const ALL_TICKERS = getAllStocks().map(s => s.ticker);
 
-async function invokeStockApi<T>(body: unknown): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('stock-api', { body });
-  if (error) throw error;
-  return data as T;
-}
-
 export function useStockQuote(ticker: string | undefined) {
+  const { session, loading } = useAuth();
   return useQuery({
     queryKey: ['stock-quote', ticker],
     queryFn: async (): Promise<LiveQuote | null> => {
@@ -45,17 +41,18 @@ export function useStockQuote(ticker: string | undefined) {
         setLiveQuotes([quote]);
         return quote;
       } catch (error) {
-        console.error('Stock API error:', error);
-        throw new Error('Failed to fetch stock quote');
+        throw error;
       }
     },
-    enabled: !!ticker,
+    enabled: !loading && !!session && !!ticker,
+    retry: retryMarketData,
     staleTime: 30000,
     refetchInterval: 60000,
   });
 }
 
 export function useBatchStockQuotes(tickers: string[]) {
+  const { session, loading } = useAuth();
   return useQuery({
     queryKey: ['stock-quotes-batch', tickers.join(',')],
     queryFn: async (): Promise<{ quotes: LiveQuote[] }> => {
@@ -70,11 +67,11 @@ export function useBatchStockQuotes(tickers: string[]) {
         setLiveQuotes(quotes);
         return { quotes };
       } catch (error) {
-        console.error('Stock API batch error:', error);
-        throw new Error('Failed to fetch stock quotes');
+        throw error;
       }
     },
-    enabled: tickers.length > 0,
+    enabled: !loading && !!session && tickers.length > 0,
+    retry: retryMarketData,
     staleTime: 30000,
     refetchInterval: 60000,
   });
@@ -83,6 +80,7 @@ export function useBatchStockQuotes(tickers: string[]) {
 // Live prices for the whole catalog. Pages either use `prices` directly or
 // read stocksData, which this hook keeps up to date.
 export function useLivePrices(options: { interval?: number; enabled?: boolean } = {}) {
+  const { session, loading } = useAuth();
   const { interval = 60000, enabled = true } = options;
 
   const query = useQuery({
@@ -96,7 +94,8 @@ export function useLivePrices(options: { interval?: number; enabled?: boolean } 
       setLiveQuotes(quotes);
       return { quotes, fetchedAt: new Date() };
     },
-    enabled: enabled && ALL_TICKERS.length > 0,
+    enabled: !loading && !!session && enabled && ALL_TICKERS.length > 0,
+    retry: retryMarketData,
     staleTime: 30000,
     refetchInterval: interval,
     refetchIntervalInBackground: false,
@@ -112,14 +111,16 @@ export function useLivePrices(options: { interval?: number; enabled?: boolean } 
     quotes: query.data?.quotes ?? [],
     lastUpdate: query.data?.fetchedAt ?? getLastQuoteUpdate() ?? new Date(),
     refreshPrices: () => {
-      void query.refetch();
+      if (!loading && session && enabled) void query.refetch();
     },
     isLoading: query.isLoading,
     isError: query.isError,
+    error: query.error,
   };
 }
 
 export function useStockHistory(ticker: string | undefined, range: HistoryRange = '1M') {
+  const { session, loading } = useAuth();
   return useQuery({
     queryKey: ['stock-history', ticker, range],
     queryFn: async (): Promise<{ bars: HistoryPoint[] }> => {
@@ -133,11 +134,11 @@ export function useStockHistory(ticker: string | undefined, range: HistoryRange 
         });
         return { bars: data?.bars ?? [] };
       } catch (error) {
-        console.error('Stock history error:', error);
-        throw new Error('Failed to fetch price history');
+        throw error;
       }
     },
-    enabled: !!ticker,
+    enabled: !loading && !!session && !!ticker,
+    retry: retryMarketData,
     staleTime: 60000,
     refetchInterval: 300000,
   });

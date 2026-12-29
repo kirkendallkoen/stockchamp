@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { invokeStockApi, retryMarketData } from '@/lib/stockApi';
 import { useBatchStockQuotes } from '@/hooks/useStockApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,14 +16,14 @@ interface MarketClock {
 }
 
 export function useMarketClock() {
+  const { session, loading } = useAuth();
   return useQuery({
     queryKey: ['market-clock'],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke('stock-api', { body: { action: 'clock' } });
-      // Never throw: a missing clock just shows "unavailable" instead of crashing the page.
-      if (error) { console.warn('Market clock unavailable', error); return null; }
-      return data as MarketClock;
+      return invokeStockApi<MarketClock>({ action: 'clock' });
     },
+    enabled: !loading && !!session,
+    retry: retryMarketData,
     refetchInterval: 30000,
   });
 }

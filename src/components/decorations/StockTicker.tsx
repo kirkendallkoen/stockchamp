@@ -9,7 +9,7 @@ const TICKER_SYMBOLS = [
 ];
 
 const StockTicker = () => {
-  const { quotes: liveQuotes, isLoading } = useLivePrices();
+  const { quotes: liveQuotes, isLoading, isError, error } = useLivePrices();
   const byTicker = new Map(liveQuotes.map(q => [q.ticker, q]));
   const quotes: LiveQuote[] = TICKER_SYMBOLS
     .map(t => byTicker.get(t))
@@ -19,7 +19,7 @@ const StockTicker = () => {
     return (
       <div className="w-full overflow-hidden bg-card/80 backdrop-blur-sm border-b border-border py-2">
         <div className="flex gap-8 items-center justify-center text-muted-foreground text-sm">
-          Loading real-time market data...
+          {isError ? error?.message || 'Market data is unavailable. Try refreshing.' : 'Loading real-time market data...'}
         </div>
       </div>
     );

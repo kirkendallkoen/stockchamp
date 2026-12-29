@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { invokeStockApi, retryMarketData } from '@/lib/stockApi';
 
 export type NewsCategory = 'market' | 'company' | 'earnings' | 'economic';
 
@@ -25,17 +26,18 @@ interface NewsPage {
 
 /** Real headlines from the existing Alpaca connection (server-side, cached ~2 min). */
 export function useNews(category: NewsCategory, symbol: string) {
+  const { session, loading } = useAuth();
   return useInfiniteQuery({
     queryKey: ['news', category, symbol],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }): Promise<NewsPage> => {
-      const { data, error } = await supabase.functions.invoke('stock-api', {
-        body: { action: 'news', category, symbol: symbol || undefined, pageToken: pageParam },
+      return invokeStockApi<NewsPage>({
+        action: 'news', category, symbol: symbol || undefined, pageToken: pageParam,
       });
-      if (error) throw new Error('Could not load news right now');
-      return data as NewsPage;
     },
     getNextPageParam: (last) => last.nextPageToken ?? undefined,
+    enabled: !loading && !!session,
+    retry: retryMarketData,
     staleTime: 2 * 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
   });
